@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { Box3, Vector3 } from "three";
 import { PADS, PLANETS, TOOLS } from "../src/data.js";
 import * as models from "../src/models.js";
-import { oreGeo } from "../src/terrain.js";
+import { oreGeometry } from "../src/terrain.js";
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = () =>
@@ -48,7 +48,7 @@ test("the parachute", () => sizeOf(models.parachute()));
 describe("rockets", () => {
   test("get taller with each tier", () => {
     const heights = [0, 1, 2, 3, 4].map(
-      (t) => sizeOf(models.rocket(fullRocket(t))).y,
+      (tier) => sizeOf(models.rocket(fullRocket(tier))).y,
     );
     expect(heights).toEqual([...heights].sort((a, b) => a - b));
   });
@@ -80,6 +80,6 @@ describe("small models", () => {
     expect(check(models.scenery[name](0.5))).toBeLessThanOrEqual(detailed);
   });
   test.each(PLANETS.home.ores)("%s", (type) => {
-    check(oreGeo(type));
+    check(oreGeometry(type));
   });
 });

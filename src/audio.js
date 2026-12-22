@@ -27,33 +27,37 @@ const names = [
   "whoosh",
   "bell",
 ];
-let ctx,
+let context,
   master,
   muted = false,
   volume = 0.7;
-const buf = {};
+const recordings = {};
 export const audio = {
-  running: () => ctx?.state === "running",
+  running: () => context?.state === "running",
   async start() {
-    if (ctx) return ctx.resume();
-    ctx = new AudioContext();
-    master = ctx.createGain();
+    if (context) return context.resume();
+    context = new AudioContext();
+    master = context.createGain();
     master.gain.value = muted ? 0 : volume;
-    master.connect(ctx.destination);
-    const n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate),
-      d = n.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < d.length; i++) {
-      b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03;
-      d[i] = b * 4;
+    master.connect(context.destination);
+    const noise = context.createBuffer(
+        1,
+        context.sampleRate * 3,
+        context.sampleRate,
+      ),
+      samples = noise.getChannelData(0);
+    let level = 0;
+    for (let i = 0; i < samples.length; i++) {
+      level = (level + 0.03 * (Math.random() * 2 - 1)) / 1.03;
+      samples[i] = level * 4;
     }
-    this.rum = this.loop(n, 420);
-    this.hum = this.loop(n, 1500);
+    this.rumble = this.loop(noise, 420);
+    this.drillHum = this.loop(noise, 1500);
     await Promise.all(
-      names.map(async (k) => {
+      names.map(async (name) => {
         try {
-          buf[k] = await ctx.decodeAudioData(
-            await (await fetch(`./sounds/${k}.mp3`)).arrayBuffer(),
+          recordings[name] = await context.decodeAudioData(
+            await (await fetch(`./sounds/${name}.mp3`)).arrayBuffer(),
           );
         } catch {
           /* a missing sound is just silent */
@@ -61,44 +65,48 @@ export const audio = {
       }),
     );
   },
-  loop(b, f) {
-    const s = ctx.createBufferSource(),
-      q = ctx.createBiquadFilter(),
-      g = ctx.createGain();
-    s.buffer = b;
-    s.loop = true;
-    q.type = "lowpass";
-    q.frequency.value = f;
-    g.gain.value = 0;
-    s.connect(q).connect(g).connect(master);
-    s.start();
-    return { g, q, s };
+  loop(buffer, cutoff) {
+    const source = context.createBufferSource(),
+      filter = context.createBiquadFilter(),
+      gain = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    filter.type = "lowpass";
+    filter.frequency.value = cutoff;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(master);
+    source.start();
+    return { gain, filter, source };
   },
-  play(k, vol = 1, rate = 1) {
-    if (!ctx || !buf[k]) return;
-    const s = ctx.createBufferSource(),
-      g = ctx.createGain();
-    s.buffer = buf[k];
-    s.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
-    g.gain.value = vol;
-    s.connect(g).connect(master);
-    s.start();
+  play(name, loudness = 1, rate = 1) {
+    if (!context || !recordings[name]) return;
+    const source = context.createBufferSource(),
+      gain = context.createGain();
+    source.buffer = recordings[name];
+    source.playbackRate.value = rate * (0.94 + Math.random() * 0.12);
+    gain.gain.value = loudness;
+    source.connect(gain).connect(master);
+    source.start();
   },
-  engine(v, pitch = 1) {
-    if (!this.rum) return;
-    this.rum.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08);
-    this.rum.q.frequency.setTargetAtTime(
+  engine(loudness, pitch = 1) {
+    if (!this.rumble) return;
+    this.rumble.gain.gain.setTargetAtTime(loudness, context.currentTime, 0.08);
+    this.rumble.filter.frequency.setTargetAtTime(
       250 + 700 * pitch,
-      ctx.currentTime,
+      context.currentTime,
       0.1,
     );
   },
-  drill(v) {
-    if (!this.hum) return;
-    this.hum.g.gain.setTargetAtTime(v, ctx.currentTime, 0.04);
+  drill(loudness) {
+    if (!this.drillHum) return;
+    this.drillHum.gain.gain.setTargetAtTime(
+      loudness,
+      context.currentTime,
+      0.04,
+    );
   },
-  set(v) {
-    volume = v;
-    if (master) master.gain.value = v;
+  set(newVolume) {
+    volume = newVolume;
+    if (master) master.gain.value = newVolume;
   },
 };

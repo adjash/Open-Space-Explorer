@@ -46,8 +46,8 @@ describe("solid ground and air", () => {
   test("a ray straight down finds the surface", () => {
     const from = new Vector3(field.x, field.y + 3, field.z);
     const hit = terrain.raycast(from, down, 10);
-    expect(hit.t).toBeCloseTo(3, 0);
-    expect(hit.p.y).toBeCloseTo(field.y, 0);
+    expect(hit.distance).toBeCloseTo(3, 0);
+    expect(hit.point.y).toBeCloseTo(field.y, 0);
     expect(terrain.raycast(from, down, 1)).toBeNull();
   });
 });
@@ -131,27 +131,29 @@ describe("ore", () => {
   });
   test("every kind can be found, at its own depth", () => {
     for (const type of PLANETS.home.ores) {
-      const buried = ores.list.filter((ore) => ore.type === type && !ore.out);
+      const buried = ores.list.filter(
+        (ore) => ore.type === type && !ore.onSurface,
+      );
       expect(buried.length).toBeGreaterThan(20);
       for (const ore of buried) {
-        const depth = terrain.height(ore.p.x, ore.p.z) - ore.p.y;
+        const depth = terrain.height(ore.pos.x, ore.pos.z) - ore.pos.y;
         expect(depth).toBeGreaterThan(ITEMS[type].depth[0] - 6);
         expect(depth).toBeLessThan(ITEMS[type].depth[1] + 6);
       }
     }
   });
   test("some copper and coal lies on the surface to start with", () => {
-    const surface = ores.list.filter((ore) => ore.out);
+    const surface = ores.list.filter((ore) => ore.onSurface);
     const kinds = new Set(surface.map((ore) => ore.type));
     expect(kinds).toEqual(new Set(["coal", "copper"]));
   });
   test("none is in town", () => {
-    for (const ore of ores.list.filter((ore) => ore.out))
-      expect(Math.hypot(ore.p.x, ore.p.z + 3)).toBeGreaterThan(18);
+    for (const ore of ores.list.filter((ore) => ore.onSurface))
+      expect(Math.hypot(ore.pos.x, ore.pos.z + 3)).toBeGreaterThan(18);
   });
   test("aiming at a lump finds it, until it is mined", () => {
-    const ore = ores.list.find((ore) => ore.out);
-    const above = ore.p.clone().add(new Vector3(0, 3, 0));
+    const ore = ores.list.find((ore) => ore.onSurface);
+    const above = ore.pos.clone().add(new Vector3(0, 3, 0));
     expect(ores.raycast(above, down, 5).ore).toBe(ore);
     ores.mine(ore);
     expect(ores.raycast(above, down, 5)?.ore).not.toBe(ore);

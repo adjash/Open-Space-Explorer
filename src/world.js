@@ -1,44 +1,44 @@
 // Sky, ocean planet, clouds, plants and the smoke/debris particles.
 import * as THREE from "three";
 import {
-  V3,
-  G,
+  Vector3,
+  sharedUniforms,
   INK,
-  toonMat,
-  inkMat,
-  INKM,
-  TOON,
+  toonMaterial,
+  inkMaterial,
+  INK_MATERIAL,
+  TOON_MATERIAL,
   ball,
-  addSmoothN,
-  rng,
-  noiseU,
+  addSmoothNormals,
+  seededRandom,
+  addNoiseUniforms,
 } from "./toon.js";
-import { N, HALF, NOISE_GLSL, SITES } from "./terrain.js";
+import { WORLD_SIZE, HALF_WORLD, NOISE_GLSL, SITES } from "./terrain.js";
 import { scenery } from "./models.js";
 
-export const SUN = new V3(0.55, 0.72, 0.42).normalize();
+export const SUN = new Vector3(0.55, 0.72, 0.42).normalize();
 
 export class Sky {
   constructor(scene, terrain) {
-    const R = (this.R = terrain.planet.radius);
+    const radius = (this.radius = terrain.planet.radius);
     this.scene = scene;
-    this.u = {
+    this.uniforms = {
       uAlt: { value: 0 },
-      uUp: { value: new V3(0, 1, 0) },
+      uUp: { value: new Vector3(0, 1, 0) },
       uSun: { value: SUN },
-      uTime: G.time,
+      uTime: sharedUniforms.time,
       uMap: { value: terrain.map },
-      uC: { value: new V3(0, -R, 0) },
-      uCave: G.cave,
+      uC: { value: new Vector3(0, -radius, 0) },
+      uCave: sharedUniforms.cave,
     };
-    noiseU(this.u);
+    addNoiseUniforms(this.uniforms);
     this.dome = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthTest: false,
         depthWrite: false,
-        uniforms: this.u,
+        uniforms: this.uniforms,
         vertexShader:
           "varying vec3 vD; void main(){ vD = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); q.z = 0.; gl_Position = q; }",
         fragmentShader: `varying vec3 vD; uniform float uAlt, uTime, uCave; uniform vec3 uUp, uSun;\n${NOISE_GLSL}
@@ -60,44 +60,51 @@ export class Sky {
     scene.add(this.dome);
 
     // One ocean mesh for the whole planet: tight rings near the island, wide ones far away.
-    const pos = [],
-      ind = [],
-      RN = 110,
-      SN = 128;
-    for (let i = 0; i <= RN; i++) {
-      const s =
-          i < 30
-            ? i * 5
-            : 150 * Math.pow((Math.PI * R) / 150, (i - 29) / (RN - 29)),
-        th = Math.min(Math.PI, s / R);
-      for (let j = 0; j <= SN; j++) {
-        const a = (j / SN) * 6.28318;
-        pos.push(
-          Math.sin(th) * Math.cos(a) * R,
-          -2 * R * Math.sin(th / 2) ** 2,
-          Math.sin(th) * Math.sin(a) * R,
+    const positions = [],
+      indices = [],
+      ringCount = 110,
+      segmentCount = 128;
+    for (let ring = 0; ring <= ringCount; ring++) {
+      const distance =
+          ring < 30
+            ? ring * 5
+            : 150 *
+              Math.pow(
+                (Math.PI * radius) / 150,
+                (ring - 29) / (ringCount - 29),
+              ),
+        angleDown = Math.min(Math.PI, distance / radius);
+      for (let segment = 0; segment <= segmentCount; segment++) {
+        const angleAround = (segment / segmentCount) * 6.28318;
+        positions.push(
+          Math.sin(angleDown) * Math.cos(angleAround) * radius,
+          -2 * radius * Math.sin(angleDown / 2) ** 2,
+          Math.sin(angleDown) * Math.sin(angleAround) * radius,
         );
       }
     }
-    for (let i = 0; i < RN; i++)
-      for (let j = 0; j < SN; j++) {
-        const a = i * (SN + 1) + j,
-          b = a + SN + 1;
-        ind.push(a, a + 1, b, b, a + 1, b + 1);
+    for (let ring = 0; ring < ringCount; ring++)
+      for (let segment = 0; segment < segmentCount; segment++) {
+        const inner = ring * (segmentCount + 1) + segment,
+          outer = inner + segmentCount + 1;
+        indices.push(inner, inner + 1, outer, outer, inner + 1, outer + 1);
       }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(ind);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3),
+    );
+    geometry.setIndex(indices);
     this.sea = new THREE.Mesh(
-      g,
+      geometry,
       new THREE.ShaderMaterial({
-        uniforms: this.u,
+        uniforms: this.uniforms,
         vertexShader:
           "varying vec3 vP; varying float vDist; void main(){ vP = position; vec4 m = modelViewMatrix*vec4(position,1.); vDist = length(m.xyz); gl_Position = projectionMatrix*m; }",
         fragmentShader: `varying vec3 vP; varying float vDist; uniform sampler2D uMap; uniform float uTime, uAlt, uCave; uniform vec3 uC, uSun;\n${NOISE_GLSL}
         float fb(vec3 p){ return n3(p)+.5*n3(p*2.1)+.25*n3(p*4.3)+.12*n3(p*8.7); }
         void main(){ vec3 dir = normalize(vP-uC); float far = smoothstep(250., 1400., vDist);
-          vec2 uv = (vP.xz+${HALF.toFixed(1)}+.5)/${(N + 1).toFixed(1)}; float h = -7.; bool isl = uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.; if(isl) h = texture2D(uMap,uv).r; if(h>.5) discard;
+          vec2 uv = (vP.xz+${HALF_WORLD.toFixed(1)}+.5)/${(WORLD_SIZE + 1).toFixed(1)}; float h = -7.; bool isl = uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.; if(isl) h = texture2D(uMap,uv).r; if(h>.5) discard;
           float w = n3(vec3(vP.xz*.10,uTime*.12)), w2 = n3(vec3(vP.xz*.33+uTime*.1,uTime*.25));
           vec3 deep = vec3(.07,.44,.80), mid = vec3(.10,.60,.88), sh = vec3(.22,.83,.86);
           vec3 c = mix(deep, mid, smoothstep(-5.6,-5.4,h+w*2.)*.6); c = mix(c, sh, smoothstep(-2.7,-2.5,h+w*1.4)); c = mix(c, vec3(.48,.95,.88), smoothstep(-1.1,-1.,h+w2*.5));
@@ -118,100 +125,115 @@ export class Sky {
     scene.add(this.sea);
 
     this.halo = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 1.06, 96, 64),
+      new THREE.SphereGeometry(radius * 1.06, 96, 64),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        uniforms: this.u,
+        uniforms: this.uniforms,
         vertexShader:
           "varying vec3 vW; void main(){ vW = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vW,1.); }",
-        fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uAlt; void main(){ vec3 d = normalize(vW-cameraPosition), o = uC-cameraPosition; float t = dot(o,d), m = length(o-d*t); float a = 1.-clamp((m-${R.toFixed(1)})/${(R * 0.058).toFixed(1)},0.,1.); a = a*a*.65+.2*step(.62,a)+.12*step(.35,a); gl_FragColor = vec4(vec3(.32,.72,1.)*a*smoothstep(1800.,5000.,uAlt)*step(0.,t),1.); }`,
+        fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uAlt; void main(){ vec3 d = normalize(vW-cameraPosition), o = uC-cameraPosition; float t = dot(o,d), m = length(o-d*t); float a = 1.-clamp((m-${radius.toFixed(1)})/${(radius * 0.058).toFixed(1)},0.,1.); a = a*a*.65+.2*step(.62,a)+.12*step(.35,a); gl_FragColor = vec4(vec3(.32,.72,1.)*a*smoothstep(1800.,5000.,uAlt)*step(0.,t),1.); }`,
       }),
     );
-    this.halo.position.y = -R;
+    this.halo.position.y = -radius;
     scene.add(this.halo);
   }
-  update(cam) {
-    const u = this.u,
-      p = cam.position;
-    u.uUp.value.set(p.x, p.y + this.R, p.z);
-    const r = u.uUp.value.length();
-    u.uUp.value.divideScalar(r);
-    u.uAlt.value = Math.max(0, r - this.R);
-    this.halo.visible = u.uAlt.value > 1500;
+  update(camera) {
+    const uniforms = this.uniforms,
+      position = camera.position;
+    uniforms.uUp.value.set(position.x, position.y + this.radius, position.z);
+    const fromCentre = uniforms.uUp.value.length();
+    uniforms.uUp.value.divideScalar(fromCentre);
+    uniforms.uAlt.value = Math.max(0, fromCentre - this.radius);
+    this.halo.visible = uniforms.uAlt.value > 1500;
   }
 }
 
 export class Scenery {
   constructor(scene, terrain) {
-    this.t = terrain;
+    this.terrain = terrain;
     this.kinds = {};
-    const r = rng(99),
-      H = (x, z) => terrain.height(x, z),
-      up = new V3(0, 1, 0),
-      M = new THREE.Matrix4(),
-      q = new THREE.Quaternion(),
-      q2 = new THREE.Quaternion(),
-      s = new V3(),
-      n = new V3();
+    const random = seededRandom(99),
+      heightAt = (x, z) => terrain.height(x, z),
+      up = new Vector3(0, 1, 0),
+      matrix = new THREE.Matrix4(),
+      tilt = new THREE.Quaternion(),
+      turn = new THREE.Quaternion(),
+      scale = new Vector3(),
+      normal = new Vector3();
     // near plants use the detailed model, distant ones a lighter model, and small ones stop being drawn
-    const put = (name, count, ok, smin, smax, ink, lean, near, max) => {
+    const plant = (
+      name,
+      count,
+      canGrow,
+      minScale,
+      maxScale,
+      outlined,
+      lean,
+      detailRange,
+      drawRange,
+    ) => {
       const items = [];
       for (let i = 0; items.length < count && i < count * 40; i++) {
-        const x = (r() * 2 - 1) * 88,
-          z = (r() * 2 - 1) * 88,
-          h = H(x, z);
+        const x = (random() * 2 - 1) * 88,
+          z = (random() * 2 - 1) * 88,
+          height = heightAt(x, z);
         if (
-          h <= 0.9 ||
+          height <= 0.9 ||
           Math.hypot(x - SITES.forge.x, z - SITES.forge.z) < 5.6 ||
           Math.hypot(x - SITES.shop.x, z - SITES.shop.z) < 6.2 ||
           Math.hypot(x - SITES.pad.x, z - SITES.pad.z) < 6.2 ||
-          !ok(x, z, h) ||
-          terrain.path[terrain.hi(Math.round(x), Math.round(z))] > 0.15
+          !canGrow(x, z, height) ||
+          terrain.path[terrain.heightIndex(Math.round(x), Math.round(z))] > 0.15
         )
           continue;
-        const o = [x, h, z];
-        terrain.normal(x, h, z, n);
-        q.setFromUnitVectors(up, n.lerp(up, 1 - lean).normalize());
-        q2.setFromAxisAngle(up, r() * 6.28);
-        o.m = new THREE.Matrix4().compose(
-          new V3(x, h - 0.06, z),
-          q.multiply(q2),
-          s.setScalar(smin + r() * (smax - smin)),
+        const item = [x, height, z];
+        terrain.normal(x, height, z, normal);
+        tilt.setFromUnitVectors(up, normal.lerp(up, 1 - lean).normalize());
+        turn.setFromAxisAngle(up, random() * 6.28);
+        item.matrix = new THREE.Matrix4().compose(
+          new Vector3(x, height - 0.06, z),
+          tilt.multiply(turn),
+          scale.setScalar(minScale + random() * (maxScale - minScale)),
         );
-        items.push(o);
+        items.push(item);
       }
-      const lods = [1, 0.5].slice(0, near ? 2 : 1).map((d) => {
-        const geo = scenery[name](d),
-          m = new THREE.InstancedMesh(geo, TOON, items.length);
-        m.castShadow = name !== "tuft" && name !== "flower";
-        m.receiveShadow = true;
-        m.frustumCulled = false;
-        scene.add(m);
-        let o = null;
-        if (ink) {
-          o = new THREE.InstancedMesh(geo, INKM, items.length);
-          o.instanceMatrix = m.instanceMatrix;
-          o.frustumCulled = false;
-          scene.add(o);
+      const lods = [1, 0.5].slice(0, detailRange ? 2 : 1).map((detail) => {
+        const geometry = scenery[name](detail),
+          mesh = new THREE.InstancedMesh(geometry, TOON_MATERIAL, items.length);
+        mesh.castShadow = name !== "tuft" && name !== "flower";
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        let outline = null;
+        if (outlined) {
+          outline = new THREE.InstancedMesh(
+            geometry,
+            INK_MATERIAL,
+            items.length,
+          );
+          outline.instanceMatrix = mesh.instanceMatrix;
+          outline.frustumCulled = false;
+          scene.add(outline);
         }
-        return [m, o];
+        return [mesh, outline];
       });
-      this.kinds[name] = { lods, items, near, max };
+      this.kinds[name] = { lods, items, detailRange, drawRange };
     };
-    const town = (x, z, a, b) =>
-        Math.hypot(x, z + 3) > a && Math.hypot(x - 3, z - 32) > b,
-      forest = (x, z) => terrain.noise.fbm2(x / 24 + 50, z / 24, 2);
-    const slope = (x, z) => terrain.normal(x, H(x, z), z, n).y;
-    put(
+    const awayFromTown = (x, z, townDistance, padDistance) =>
+        Math.hypot(x, z + 3) > townDistance &&
+        Math.hypot(x - 3, z - 32) > padDistance,
+      forest = (x, z) => terrain.noise.layeredNoise(x / 24 + 50, z / 24, 2);
+    const slope = (x, z) => terrain.normal(x, heightAt(x, z), z, normal).y;
+    plant(
       "tree",
       150,
-      (x, z, h) =>
-        h > 2.6 &&
-        h < 13 &&
-        town(x, z, 22, 20) &&
+      (x, z, height) =>
+        height > 2.6 &&
+        height < 13 &&
+        awayFromTown(x, z, 22, 20) &&
         forest(x, z) > 0.02 &&
         slope(x, z) > 0.8,
       0.85,
@@ -221,10 +243,14 @@ export class Scenery {
       26,
       999,
     );
-    put(
+    plant(
       "pine",
       90,
-      (x, z, h) => h > 8 && h < 17 && town(x, z, 24, 21) && slope(x, z) > 0.7,
+      (x, z, height) =>
+        height > 8 &&
+        height < 17 &&
+        awayFromTown(x, z, 24, 21) &&
+        slope(x, z) > 0.7,
       0.9,
       1.7,
       true,
@@ -232,10 +258,11 @@ export class Scenery {
       26,
       999,
     );
-    put(
+    plant(
       "palm",
       46,
-      (x, z, h) => h > 1.1 && h < 2.1 && town(x, z, 24, 13),
+      (x, z, height) =>
+        height > 1.1 && height < 2.1 && awayFromTown(x, z, 24, 13),
       0.9,
       1.35,
       true,
@@ -243,10 +270,11 @@ export class Scenery {
       26,
       999,
     );
-    put(
+    plant(
       "bush",
       110,
-      (x, z, h) => h > 2.4 && h < 13 && town(x, z, 18, 11),
+      (x, z, height) =>
+        height > 2.4 && height < 13 && awayFromTown(x, z, 18, 11),
       0.7,
       1.3,
       true,
@@ -254,10 +282,10 @@ export class Scenery {
       20,
       999,
     );
-    put(
+    plant(
       "rock",
       80,
-      (x, z, h) => town(x, z, 20, 12),
+      (x, z, height) => awayFromTown(x, z, 20, 12),
       0.5,
       1.5,
       true,
@@ -265,10 +293,10 @@ export class Scenery {
       22,
       999,
     );
-    put(
+    plant(
       "flower",
       420,
-      (x, z, h) => h > 2.4 && h < 12,
+      (x, z, height) => height > 2.4 && height < 12,
       0.8,
       1.4,
       false,
@@ -276,10 +304,10 @@ export class Scenery {
       0,
       36,
     );
-    put(
+    plant(
       "tuft",
       5200,
-      (x, z, h) => h > 2.3 && h < 13.5,
+      (x, z, height) => height > 2.3 && height < 13.5,
       0.8,
       1.7,
       false,
@@ -288,232 +316,265 @@ export class Scenery {
       42,
     );
 
-    const cg = scenery.cloud(0.65),
-      cm = toonMat({
+    const cloudGeometry = scenery.cloud(0.65),
+      cloudMaterial = toonMaterial({
         vertexColors: true,
         emissive: 0xbfe3ff,
         emissiveIntensity: 0.42,
         fog: false,
       }),
-      n2 = 100;
-    this.cloud = new THREE.InstancedMesh(cg, cm, n2);
-    const co = new THREE.InstancedMesh(cg, inkMat(2, 0x7fb8ea), n2);
-    co.instanceMatrix = this.cloud.instanceMatrix;
-    this.cloud.frustumCulled = co.frustumCulled = false;
+      cloudCount = 100;
+    this.cloud = new THREE.InstancedMesh(
+      cloudGeometry,
+      cloudMaterial,
+      cloudCount,
+    );
+    const cloudOutline = new THREE.InstancedMesh(
+      cloudGeometry,
+      inkMaterial(2, 0x7fb8ea),
+      cloudCount,
+    );
+    cloudOutline.instanceMatrix = this.cloud.instanceMatrix;
+    this.cloud.frustumCulled = cloudOutline.frustumCulled = false;
     this.clouds = [];
-    for (let i = 0; i < n2; i++) {
-      const hi = i > 34,
-        a = r() * 6.28,
-        d = hi ? 60 + r() * 900 : 70 + r() * 260;
+    for (let i = 0; i < cloudCount; i++) {
+      const isHigh = i > 34,
+        angle = random() * 6.28,
+        distance = isHigh ? 60 + random() * 900 : 70 + random() * 260;
       this.clouds.push({
-        a,
-        d,
-        y: hi ? 260 + r() * 900 : 62 + r() * 90,
-        s: hi ? 16 + r() * 34 : 7 + r() * 10,
-        v: (0.6 + r()) / d,
+        angle,
+        distance,
+        y: isHigh ? 260 + random() * 900 : 62 + random() * 90,
+        size: isHigh ? 16 + random() * 34 : 7 + random() * 10,
+        speed: (0.6 + random()) / distance,
       });
     }
-    scene.add(this.cloud, co);
-    this.M = M;
+    scene.add(this.cloud, cloudOutline);
+    this.matrix = matrix;
   }
   update(dt) {
-    const q = new THREE.Quaternion(),
-      s = new V3(),
-      p = new V3(),
-      e = new THREE.Euler();
-    this.clouds.forEach((c, i) => {
-      c.a += c.v * dt;
+    const rotation = new THREE.Quaternion(),
+      scale = new Vector3(),
+      position = new Vector3(),
+      euler = new THREE.Euler();
+    this.clouds.forEach((cloud, i) => {
+      cloud.angle += cloud.speed * dt;
       this.cloud.setMatrixAt(
         i,
-        this.M.compose(
-          p.set(Math.cos(c.a) * c.d, c.y, Math.sin(c.a) * c.d),
-          q.setFromEuler(e.set(0, -c.a + i, 0)),
-          s.set(c.s, c.s * 0.8, c.s),
+        this.matrix.compose(
+          position.set(
+            Math.cos(cloud.angle) * cloud.distance,
+            cloud.y,
+            Math.sin(cloud.angle) * cloud.distance,
+          ),
+          rotation.setFromEuler(euler.set(0, -cloud.angle + i, 0)),
+          scale.set(cloud.size, cloud.size * 0.8, cloud.size),
         ),
       );
     });
     this.cloud.instanceMatrix.needsUpdate = true;
   }
   // choose what to draw from where the camera is
-  place(p, force) {
-    if (!force && this.at && this.at.distanceTo(p) < 3) return;
-    (this.at ??= new V3()).copy(p);
-    const high = p.y > 60;
-    for (const k in this.kinds) {
-      const { lods, items, near, max } = this.kinds[k],
-        c = [0, 0];
-      if (!(high && max < 100))
-        for (const o of items) {
-          if (!o) continue;
-          const d = Math.hypot(o[0] - p.x, o[1] - p.y, o[2] - p.z);
-          if (d > max) continue;
-          const l = near && d > near ? 1 : 0;
-          lods[l][0].setMatrixAt(c[l]++, o.m);
+  place(viewer, force) {
+    if (!force && this.at && this.at.distanceTo(viewer) < 3) return;
+    (this.at ??= new Vector3()).copy(viewer);
+    const high = viewer.y > 60;
+    for (const kind in this.kinds) {
+      const { lods, items, detailRange, drawRange } = this.kinds[kind],
+        counts = [0, 0];
+      if (!(high && drawRange < 100))
+        for (const item of items) {
+          if (!item) continue;
+          const distance = Math.hypot(
+            item[0] - viewer.x,
+            item[1] - viewer.y,
+            item[2] - viewer.z,
+          );
+          if (distance > drawRange) continue;
+          const level = detailRange && distance > detailRange ? 1 : 0;
+          lods[level][0].setMatrixAt(counts[level]++, item.matrix);
         }
-      lods.forEach(([m, o], i) => {
-        m.count = c[i];
-        if (o) o.count = c[i];
-        m.instanceMatrix.needsUpdate = true;
+      lods.forEach(([mesh, outline], level) => {
+        mesh.count = counts[level];
+        if (outline) outline.count = counts[level];
+        mesh.instanceMatrix.needsUpdate = true;
       });
     }
   }
-  dug(p, r) {
+  dug(point, radius) {
     // plants pop off when the ground under them goes
-    let n = 0,
+    let uprooted = 0,
       any = false;
-    for (const k in this.kinds) {
-      const { items } = this.kinds[k];
+    for (const kind in this.kinds) {
+      const { items } = this.kinds[kind];
       for (let i = 0; i < items.length; i++) {
-        const o = items[i];
+        const item = items[i];
         if (
-          !o ||
-          Math.hypot(o[0] - p.x, o[2] - p.z) > r ||
-          Math.abs(o[1] - p.y) > r + 0.6
+          !item ||
+          Math.hypot(item[0] - point.x, item[2] - point.z) > radius ||
+          Math.abs(item[1] - point.y) > radius + 0.6
         )
           continue;
-        if (this.t.density(o[0], o[1] - 0.45, o[2]) > 0) continue;
+        if (this.terrain.density(item[0], item[1] - 0.45, item[2]) > 0)
+          continue;
         items[i] = null;
         any = true;
-        if (k !== "tuft") n++;
+        if (kind !== "tuft") uprooted++;
       }
     }
     if (any && this.at) this.place(this.at.clone(), true);
-    return n;
+    return uprooted;
   }
-  chop(o, d, reach) {
+  chop(origin, direction, reach) {
     // knock down the tree in front of you
-    for (const k of ["tree", "pine", "palm"]) {
-      const { items } = this.kinds[k];
+    for (const kind of ["tree", "pine", "palm"]) {
+      const { items } = this.kinds[kind];
       for (let i = 0; i < items.length; i++) {
-        const a = items[i];
-        if (!a) continue;
-        const x = a[0] - o.x,
-          z = a[2] - o.z,
-          l = Math.hypot(d.x, d.z),
-          t = (x * d.x + z * d.z) / (l * l || 1),
-          y = o.y + d.y * t;
+        const item = items[i];
+        if (!item) continue;
+        const offsetX = item[0] - origin.x,
+          offsetZ = item[2] - origin.z,
+          flatLength = Math.hypot(direction.x, direction.z),
+          distance =
+            (offsetX * direction.x + offsetZ * direction.z) /
+            (flatLength * flatLength || 1),
+          hitHeight = origin.y + direction.y * distance;
         if (
-          l < 0.2 ||
-          t < 0 ||
-          t > reach ||
-          Math.hypot(x - d.x * t, z - d.z * t) > 0.45 ||
-          y < a[1] - 0.4 ||
-          y > a[1] + 2.4
+          flatLength < 0.2 ||
+          distance < 0 ||
+          distance > reach ||
+          Math.hypot(
+            offsetX - direction.x * distance,
+            offsetZ - direction.z * distance,
+          ) > 0.45 ||
+          hitHeight < item[1] - 0.4 ||
+          hitHeight > item[1] + 2.4
         )
           continue;
-        a[3] = (a[3] || 0) + 1;
-        if (a[3] < 3) return { p: new V3(a[0], y, a[2]) };
+        item[3] = (item[3] || 0) + 1;
+        if (item[3] < 3)
+          return { point: new Vector3(item[0], hitHeight, item[2]) };
         items[i] = null;
         this.place(this.at.clone(), true);
-        return { p: new V3(a[0], a[1] + 2.2, a[2]), down: true };
+        return {
+          point: new Vector3(item[0], item[1] + 2.2, item[2]),
+          down: true,
+        };
       }
     }
     return null;
   }
-  solid(p, rad, push) {
-    for (const k of ["tree", "pine", "palm"])
-      for (const o of this.kinds[k].items)
+  solid(point, radius, push) {
+    for (const kind of ["tree", "pine", "palm"])
+      for (const item of this.kinds[kind].items)
         if (
-          o &&
-          Math.abs(o[0] - p.x) < 1 &&
-          Math.abs(o[2] - p.z) < 1 &&
-          p.y > o[1] - 0.4 &&
-          p.y < o[1] + 3
+          item &&
+          Math.abs(item[0] - point.x) < 1 &&
+          Math.abs(item[2] - point.z) < 1 &&
+          point.y > item[1] - 0.4 &&
+          point.y < item[1] + 3
         )
-          push(o[0], o[2], 0.32 + rad);
+          push(item[0], item[2], 0.32 + radius);
   }
 }
 
 // Round cartoon puffs: smoke, dust, chips, sparks and flying ore.
 export class Puffs {
-  constructor(scene, n = 420) {
-    const g = addSmoothN(new THREE.SphereGeometry(1, 12, 8));
-    this.n = n;
-    this.p = [];
+  constructor(scene, limit = 420) {
+    const geometry = addSmoothNormals(new THREE.SphereGeometry(1, 12, 8));
+    this.limit = limit;
+    this.particles = [];
     this.free = 0;
-    this.m = new THREE.InstancedMesh(
-      g,
-      toonMat({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.12 }),
-      n,
+    this.mesh = new THREE.InstancedMesh(
+      geometry,
+      toonMaterial({
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.12,
+      }),
+      limit,
     );
-    this.m.setColorAt(0, new THREE.Color(1, 1, 1));
-    this.o = new THREE.InstancedMesh(g, inkMat(1.8), n);
-    this.o.instanceMatrix = this.m.instanceMatrix;
-    this.m.frustumCulled = this.o.frustumCulled = false;
-    scene.add(this.m, this.o);
-    this.M = new THREE.Matrix4();
-    this.C = new THREE.Color();
+    this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+    this.outline = new THREE.InstancedMesh(geometry, inkMaterial(1.8), limit);
+    this.outline.instanceMatrix = this.mesh.instanceMatrix;
+    this.mesh.frustumCulled = this.outline.frustumCulled = false;
+    scene.add(this.mesh, this.outline);
+    this.matrix = new THREE.Matrix4();
+    this.color = new THREE.Color();
   }
-  add(p, v, size, life, color, o = {}) {
-    if (this.p.length >= this.n) this.p.shift();
-    this.p.push({
-      p: p.clone(),
-      v: v.clone(),
+  add(position, velocity, size, life, color, options = {}) {
+    if (this.particles.length >= this.limit) this.particles.shift();
+    this.particles.push({
+      pos: position.clone(),
+      vel: velocity.clone(),
       size,
       life,
-      t: 0,
-      c: color,
-      g: 0,
+      age: 0,
+      color,
+      gravity: 0,
       drag: 1.5,
       grow: 1,
-      ...o,
+      ...options,
     });
   }
-  burst(p, n, color, sp, size, life, o = {}) {
-    for (let i = 0; i < n; i++) {
-      const v = new V3(
+  burst(position, count, color, speed, size, life, options = {}) {
+    for (let i = 0; i < count; i++) {
+      const velocity = new Vector3(
         Math.random() - 0.5,
         Math.random() - 0.3,
         Math.random() - 0.5,
       )
         .normalize()
-        .multiplyScalar(sp * (0.5 + Math.random()));
+        .multiplyScalar(speed * (0.5 + Math.random()));
       this.add(
-        p,
-        v,
+        position,
+        velocity,
         size * (0.6 + Math.random() * 0.8),
         life * (0.7 + Math.random() * 0.6),
         Array.isArray(color) ? color[i % color.length] : color,
-        o,
+        options,
       );
     }
   }
   update(dt, home) {
-    let k = 0;
-    const I = this.p;
-    for (let i = 0; i < I.length; i++) {
-      const a = I[i];
-      a.t += dt;
-      let dead = a.t >= a.life;
-      if (a.home && a.t > 0.25) {
-        const d = home.clone().sub(a.p),
-          l = d.length();
-        a.v.lerp(d.multiplyScalar(16 / Math.max(l, 0.3)), Math.min(1, dt * 9));
-        dead = l < 0.7 || a.t > 2.5;
-        if (dead) a.home();
+    let alive = 0;
+    const particles = this.particles;
+    for (let i = 0; i < particles.length; i++) {
+      const particle = particles[i];
+      particle.age += dt;
+      let dead = particle.age >= particle.life;
+      if (particle.home && particle.age > 0.25) {
+        const toHome = home.clone().sub(particle.pos),
+          distance = toHome.length();
+        particle.vel.lerp(
+          toHome.multiplyScalar(16 / Math.max(distance, 0.3)),
+          Math.min(1, dt * 9),
+        );
+        dead = distance < 0.7 || particle.age > 2.5;
+        if (dead) particle.home();
       }
-      a.v.y -= a.g * dt;
-      a.v.multiplyScalar(Math.exp(-a.drag * dt));
-      a.p.addScaledVector(a.v, dt);
-      if (!dead) I[k++] = a;
+      particle.vel.y -= particle.gravity * dt;
+      particle.vel.multiplyScalar(Math.exp(-particle.drag * dt));
+      particle.pos.addScaledVector(particle.vel, dt);
+      if (!dead) particles[alive++] = particle;
     }
-    I.length = k;
-    for (let i = 0; i < k; i++) {
-      const a = I[i],
-        t = a.t / a.life,
-        s =
-          a.size *
-          (a.home
+    particles.length = alive;
+    for (let i = 0; i < alive; i++) {
+      const particle = particles[i],
+        progress = particle.age / particle.life,
+        size =
+          particle.size *
+          (particle.home
             ? 1
-            : Math.min(1, t * 6 + 0.3) *
-              (1 + a.grow * t) *
-              Math.sqrt(Math.max(0, 1 - t ** 3)));
-      this.M.makeScale(s, s, s).setPosition(a.p);
-      this.m.setMatrixAt(i, this.M);
-      this.m.setColorAt(i, this.C.set(a.c));
+            : Math.min(1, progress * 6 + 0.3) *
+              (1 + particle.grow * progress) *
+              Math.sqrt(Math.max(0, 1 - progress ** 3)));
+      this.matrix.makeScale(size, size, size).setPosition(particle.pos);
+      this.mesh.setMatrixAt(i, this.matrix);
+      this.mesh.setColorAt(i, this.color.set(particle.color));
     }
-    this.m.count = this.o.count = k;
-    this.m.instanceMatrix.needsUpdate = true;
-    if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true;
+    this.mesh.count = this.outline.count = alive;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
