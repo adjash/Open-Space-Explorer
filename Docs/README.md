@@ -27,6 +27,7 @@ How to change, extend and maintain the game. Each guide is short and stands alon
 | Add a key or controller button               | [Player: add a control](05-player-and-controls.md#add-a-control)                                              |
 | Add an object to the world                   | [World: add an object](06-world-and-objects.md#add-an-object)                                                 |
 | Make an object solid                         | [World: collision](06-world-and-objects.md#collision)                                                         |
+| Check that nothing broke                     | [Upgrades: test your changes](10-upgrades-and-fixes.md#test-your-changes)                                     |
 | Do something when the player presses E       | [World: make it usable](06-world-and-objects.md#make-it-usable)                                               |
 | Add a menu                                   | [Scenes: add a menu](07-scenes-and-planets.md#add-a-menu)                                                     |
 | Add a room or separate scene                 | [Scenes: add a scene](07-scenes-and-planets.md#add-a-scene)                                                   |
@@ -35,7 +36,7 @@ How to change, extend and maintain the game. Each guide is short and stands alon
 
 ## How to read the examples
 
-Many lines in the code are long, so the examples show a short snippet to search for. In VS Code, press Cmd+Shift+F and paste it.
+The examples show a short snippet to search for. In VS Code, press Cmd+Shift+F and paste it.
 
 - **Find** is text that is already in the file.
 - **Replace with** swaps that text.

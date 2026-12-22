@@ -4,21 +4,22 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 ## Files
 
-| File             | What is in it                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `src/data.js`    | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals          |
-| `src/main.js`    | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop |
-| `src/terrain.js` | `Terrain` (diggable ground) and `Ores`                                               |
-| `src/world.js`   | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles)              |
-| `src/models.js`  | Every 3D model, built in code                                                        |
-| `src/toon.js`    | Cartoon materials, outlines, shape helpers, small maths helpers                      |
-| `src/flight.js`  | Rocket physics, steering guide, autopilot                                            |
-| `src/ui.js`      | Menus, HUD text and messages                                                         |
-| `src/gamepad.js` | Xbox controller, and the button names shown on screen                                |
-| `src/audio.js`   | Sounds                                                                               |
-| `src/style.css`  | How menus and HUD look                                                               |
-| `index.html`     | The empty HUD, menu and title screen elements                                        |
-| `public/sounds/` | Sound files                                                                          |
+| File             | What is in it                                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/data.js`    | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals                                 |
+| `src/main.js`    | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop                        |
+| `src/terrain.js` | `Terrain` (diggable ground) and `Ores`                                                                      |
+| `src/world.js`   | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles)                                     |
+| `src/models.js`  | Every 3D model, built in code                                                                               |
+| `src/toon.js`    | Cartoon materials, outlines, shape helpers, small maths helpers                                             |
+| `src/flight.js`  | Rocket physics, steering guide, autopilot                                                                   |
+| `src/ui.js`      | Menus, HUD text and messages                                                                                |
+| `src/gamepad.js` | Xbox controller, and the button names shown on screen                                                       |
+| `src/audio.js`   | Sounds                                                                                                      |
+| `src/style.css`  | How menus and HUD look                                                                                      |
+| `index.html`     | The empty HUD, menu and title screen elements                                                               |
+| `public/sounds/` | Sound files                                                                                                 |
+| `tests/`         | Automatic checks, run with `pnpm test`. See [Test your changes](10-upgrades-and-fixes.md#test-your-changes) |
 
 ## Start-up
 
@@ -54,16 +55,16 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 | Name                                                 | What it is                                                                 |
 | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `game.s`                                             | The save: money, bag, gear, rocket, goals, settings                        |
-| `game.p`                                             | The player: `pos`, `vel`, `yaw`, `pitch`, `ground`                         |
+| `game.state`                                         | The save: money, bag, gear, rocket, goals, settings                        |
+| `game.player`                                        | The player: `pos`, `vel`, `yaw`, `pitch`, `ground`                         |
 | `game.keys`                                          | Keys held down, such as `game.keys.KeyW`                                   |
-| `game.scene`, `game.cam`                             | The three.js scene and camera                                              |
-| `game.t`, `game.ores`                                | The ground and the ore                                                     |
+| `game.scene`, `game.camera`                          | The three.js scene and camera                                              |
+| `game.terrain`, `game.ores`                          | The ground and the ore                                                     |
 | `game.plants`, `game.puffs`, `game.sky`              | Scenery, particles, sky                                                    |
 | `game.forge`, `game.shop`, `game.pad`, `game.rocket` | Models in the world                                                        |
 | `game.ui`                                            | Menus and messages                                                         |
-| `game.f`                                             | The current flight, if any                                                 |
-| `game.at`                                            | Which place the player can use now: `'forge'`, `'shop'`, `'pad'` or `null` |
+| `game.flight`                                        | The current flight, if any                                                 |
+| `game.at`                                            | Which place the player can use now: `"forge"`, `"shop"`, `"pad"` or `null` |
 
 ## Positions and units
 
@@ -76,11 +77,12 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 ## Saves
 
-The save is one piece of JSON in the browser's `localStorage`, under the name in `KEY` at the top of `main.js`.
+The save is one piece of JSON in the browser's `localStorage`, under the name in `SAVE_KEY` at the top of `main.js`.
 
-- `blank()` in `main.js` lists everything saved, with starting values. Anything you put on `game.s` is saved.
+- `newSave()` in `main.js` lists everything saved, with starting values. Anything you put on `game.state` is saved.
 - It saves every 8 seconds, when a menu closes and when a flight ends.
 - `edits` is every hole dug. Holes are dug again on load, which rebuilds the tunnels.
 - `ore` is a list of mined ore numbers.
+- The names inside the save, such as `vol` and `gfx`, must stay as they are, or players lose what was stored under them.
 
 Read [Protect saves](10-upgrades-and-fixes.md#protect-saves) before you change the shape of the save, the ground or the ore list.
