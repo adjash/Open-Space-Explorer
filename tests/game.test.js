@@ -1,0 +1,391 @@
+// @vitest-environment happy-dom
+// Plays the real game without a screen: walking, digging, trading, building, flying and saving.
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  SAVE_KEY,
+  click,
+  hold,
+  keyDown,
+  keyUp,
+  press,
+  run,
+  startGame,
+  text,
+} from "./helpers/game.js";
+
+let game, blankSave;
+
+beforeAll(async () => {
+  game = await startGame();
+  run(game, 0.5);
+  blankSave = JSON.stringify(game.s);
+});
+
+// Every test starts in town with an empty save.
+beforeEach(() => {
+  if (game.mode === "panel") game.ui.close();
+  Object.assign(game.s, JSON.parse(blankSave));
+  game.keys = {};
+  game.mouse = false;
+  game.setTool();
+  game.setPad();
+  game.setRocket();
+  standAt(0, 5);
+});
+
+function standAt(x, z) {
+  game.p.pos.set(x, game.t.height(x, z) + 0.05, z);
+  game.p.vel.set(0, 0, 0);
+  game.p.yaw = 0;
+  game.p.pitch = 0;
+  run(game, 0.3);
+}
+const position = () => game.p.pos.clone();
+const distanceFrom = (start) =>
+  Math.hypot(game.p.pos.x - start.x, game.p.pos.z - start.z);
+
+describe("walking", () => {
+  test("W walks forwards and Shift runs", () => {
+    let start = position();
+    hold(game, "KeyW", 1);
+    const walked = distanceFrom(start);
+    expect(game.p.pos.z).toBeLessThan(start.z);
+    expect(walked).toBeGreaterThan(3);
+
+    standAt(0, 5);
+    start = position();
+    keyDown("ShiftLeft");
+    hold(game, "KeyW", 1);
+    keyUp("ShiftLeft");
+    expect(distanceFrom(start)).toBeGreaterThan(walked * 1.3);
+  });
+  test("turning changes which way is forwards", () => {
+    const start = position();
+    game.p.yaw = -Math.PI / 2;
+    hold(game, "KeyW", 0.5);
+    expect(game.p.pos.x).toBeGreaterThan(start.x + 1);
+    expect(game.p.pos.z).toBeCloseTo(start.z, 1);
+  });
+  test("A and D step sideways", () => {
+    hold(game, "KeyD", 0.5);
+    expect(game.p.pos.x).toBeGreaterThan(1);
+    standAt(0, 5);
+    hold(game, "KeyA", 0.5);
+    expect(game.p.pos.x).toBeLessThan(-1);
+  });
+  test("Space jumps, then the player lands again", () => {
+    const { y } = position();
+    keyDown("Space");
+    run(game, 0.3);
+    expect(game.p.pos.y).toBeGreaterThan(y + 1);
+    run(game, 1.5);
+    expect(game.p.pos.y).toBeCloseTo(y, 0);
+    keyUp("Space");
+  });
+  test("a jetpack lifts the player higher than a jump", () => {
+    const highest = () => {
+      let top = -Infinity;
+      keyDown("Space");
+      run(game, 0.05);
+      for (let i = 0; i < 90; i++) {
+        run(game, 1 / 60);
+        top = Math.max(top, game.p.pos.y);
+      }
+      keyUp("Space");
+      return top;
+    };
+    const jump = highest();
+    game.s.gear.jet = 2;
+    standAt(0, 5);
+    run(game, 1);
+    expect(highest()).toBeGreaterThan(jump + 3);
+  });
+  test("the player floats in the sea and can't leave the map", () => {
+    standAt(85, 0);
+    run(game, 3);
+    expect(game.p.pos.y).toBeGreaterThan(-2);
+    game.p.yaw = -Math.PI / 2;
+    hold(game, "KeyW", 8);
+    expect(Math.hypot(game.p.pos.x, game.p.pos.z)).toBeLessThanOrEqual(93.1);
+  });
+});
+
+describe("solid things", () => {
+  test.each([
+    ["the Forge", () => game.forge.position],
+    ["the Rocket Shop", () => game.shop.position],
+  ])("the player can't walk through %s", (name, getPosition) => {
+    const target = getPosition();
+    standAt(0, 0);
+    game.p.yaw = Math.atan2(-target.x, -target.z);
+    hold(game, "KeyW", 5);
+    expect(distanceFrom(target)).toBeGreaterThan(2.5);
+  });
+  test("the ground holds the player up everywhere on land", () => {
+    for (const [x, z] of [
+      [35, -20],
+      [-40, 10],
+      [20, 45],
+      [-30, -30],
+    ]) {
+      standAt(x, z);
+      run(game, 1);
+      expect(game.p.pos.y).toBeGreaterThan(game.t.height(x, z) - 1);
+    }
+  });
+  test("the launch pad can be stood on", () => {
+    game.s.pad = 2;
+    game.setPad();
+    standAt(3, 28);
+    run(game, 0.5);
+    expect(game.p.pos.y).toBeGreaterThan(game.t.height(3, 28) + 0.8);
+  });
+});
+
+describe("digging", () => {
+  const digDown = (seconds) => {
+    game.p.pitch = -1.5;
+    run(game, 0.1);
+    game.mouse = true;
+    run(game, seconds);
+    game.mouse = false;
+  };
+  test("the shovel digs dirt, with sound and dust", () => {
+    standAt(35, -20);
+    const play = vi.spyOn(game.puffs, "burst");
+    const { y } = position();
+    digDown(5);
+    run(game, 1);
+    expect(game.p.pos.y).toBeLessThan(y - 1);
+    expect(play).toHaveBeenCalled();
+    play.mockRestore();
+  });
+  test("the shovel can't dig stone, but the pickaxe can", () => {
+    const [x, z] = [36, 0];
+    for (let depth = 0; depth < 8; depth++)
+      game.t.carve(x, game.t.height(x, z) - depth, z, 1.5);
+    game.t.flush();
+    const standInHole = () => {
+      standAt(x, z);
+      game.p.pos.y = game.t.height(x, z) - 7;
+      run(game, 1.5);
+    };
+    standInHole();
+    const holes = () => game.t.edits.length;
+    let before = holes();
+    digDown(2);
+    expect(holes()).toBe(before);
+    game.s.gear.tool = 1;
+    game.setTool();
+    before = holes();
+    digDown(2);
+    expect(holes()).toBeGreaterThan(before);
+  });
+  test("the town can't be dug", () => {
+    const before = game.t.edits.length;
+    digDown(2);
+    expect(game.t.edits.length).toBe(before);
+  });
+  test("breaking ore puts it in the bag", () => {
+    const ore = game.ores.list.find((item) => item.out && item.hp > 0);
+    standAt(ore.p.x, ore.p.z + 1.6);
+    const away = ore.p.clone().sub(game.cam.position);
+    game.p.yaw = Math.atan2(-away.x, -away.z);
+    game.p.pitch = Math.atan2(away.y, Math.hypot(away.x, away.z));
+    game.mouse = true;
+    run(game, 4);
+    game.mouse = false;
+    run(game, 3);
+    expect(ore.hp).toBeLessThanOrEqual(0);
+    expect(game.s.bag[ore.type]).toBeGreaterThan(0);
+    expect(game.s.stats.mined).toBeGreaterThan(0);
+  });
+  test("a full bag takes no more", () => {
+    for (let i = 0; i < 40; i++) game.give("coal");
+    expect(game.bagCount()).toBe(15);
+  });
+});
+
+describe("the Forge", () => {
+  const openForge = () => {
+    standAt(-9, -1);
+    expect(text("#prompt")).toMatch(/Rusty/);
+    press("KeyE");
+    expect(game.mode).toBe("panel");
+  };
+  test("sells everything in the bag", () => {
+    game.s.bag = { copper: 2, coal: 3 };
+    openForge();
+    click("sell:all");
+    expect(game.s.money).toBe(2 * 9 + 3 * 4);
+    expect(game.bagCount()).toBe(0);
+    press("Escape");
+    expect(game.mode).toBe("walk");
+    expect(text("#money")).toBe("$30");
+  });
+  test("sells one kind at a time", () => {
+    game.s.bag = { copper: 2, coal: 3 };
+    openForge();
+    click("sell:copper");
+    expect(game.s.money).toBe(18);
+    expect(game.s.bag).toEqual({ coal: 3 });
+  });
+  test("sells upgrades only if the player can pay", () => {
+    game.s.money = 100;
+    openForge();
+    click("forge:gear");
+    expect(document.querySelector('[data-do="gear:bag"]').disabled).toBe(true);
+    click("gear:tool");
+    expect(game.s.gear.tool).toBe(1);
+    expect(game.s.money).toBe(10);
+  });
+});
+
+describe("rockets", () => {
+  const buyBottleRocket = () => {
+    for (const slot of ["nose", "body", "engine", "fins"])
+      game.buyPart(slot, 0);
+  };
+  test("buying parts at the Rocket Shop fits them", () => {
+    game.s.money = 36;
+    standAt(8, -2);
+    press("KeyE");
+    for (const slot of ["nose", "body", "engine", "fins"]) {
+      click(`builder:${slot}`);
+      click(`part:${slot}:0`);
+    }
+    expect(game.s.money).toBe(0);
+    expect(game.s.fit).toMatchObject({ nose: 0, body: 0, engine: 0, fins: 0 });
+    expect(game.rocket.visible).toBe(true);
+  });
+  test("holding B builds a launch pad", () => {
+    game.s.money = 30;
+    standAt(3, 25);
+    hold(game, "KeyB", 1);
+    expect(game.s.pad).toBe(0);
+    hold(game, "KeyB", 2.5);
+    expect(game.s.pad).toBe(1);
+    expect(game.s.money).toBe(0);
+  });
+  test("a bottle rocket flies, pays prizes and comes home", () => {
+    game.s.money = 36;
+    game.s.pad = 1;
+    game.setPad();
+    buyBottleRocket();
+    standAt(3, 25);
+    press("KeyE");
+    expect(text("#panel")).toContain("Should reach");
+    click("launch");
+    expect(game.mode).toBe("flight");
+    run(game, 3.5);
+    run(game, 2);
+    expect(game.f.alt).toBeGreaterThan(20);
+    expect(Number(text("#alt b").replace(",", ""))).toBeGreaterThan(20);
+    for (let i = 0; i < 90 && game.mode === "flight"; i++) run(game, 1);
+    expect(game.mode).toBe("landed");
+    game.endFlight("Safe landing", false);
+    expect(text("#panel")).toContain("Highest point");
+    expect(game.s.best).toBeGreaterThan(50);
+    expect(game.s.money).toBeGreaterThanOrEqual(25);
+    expect(game.s.stats.launches).toBe(1);
+    click("close");
+    expect(game.mode).toBe("walk");
+  });
+  test("a steel tank needs the Launch Tower", () => {
+    game.s.pad = 1;
+    game.s.fit = { nose: 3, body: 3, engine: 3, fins: 3, boost: -1 };
+    game.setPad();
+    game.setRocket();
+    standAt(3, 25);
+    press("KeyE");
+    expect(document.querySelector("[data-do=launch]").disabled).toBe(true);
+    expect(text(".need")).toContain("Launch Tower");
+  });
+  test("the autopilot reaches orbit", () => {
+    game.s.pad = 3;
+    game.s.autopilot = true;
+    game.s.fit = { nose: 4, body: 4, engine: 4, fins: 4, boost: 4 };
+    game.setPad();
+    game.setRocket();
+    game.launch();
+    run(game, 4);
+    press("KeyG");
+    keyDown("KeyT"); // speeds up time
+    for (let i = 0; i < 300 && !game.orbited; i++) run(game, 1);
+    keyUp("KeyT");
+    expect(game.orbited).toBe(true);
+    expect(game.s.orbits).toBe(1);
+    game.endFlight("Rocket recovered", false);
+    expect(text("#panel")).toContain("Home from orbit");
+  });
+});
+
+describe("goals and menus", () => {
+  test("finishing a goal moves on to the next", () => {
+    expect(text("#goal")).toContain("Dig up some ore");
+    game.s.stats.mined = 6;
+    run(game, 0.5);
+    expect(game.s.goal).toBe(1);
+    expect(text("#goal")).toContain("Sell it to Rusty");
+  });
+  test("the field guide and star map open and close", () => {
+    press("KeyH");
+    expect(text("#panel")).toContain("Field guide");
+    press("KeyH");
+    expect(game.mode).toBe("walk");
+    press("KeyM");
+    expect(text("#panel")).toContain("Pebble");
+    press("Escape");
+    expect(game.mode).toBe("walk");
+  });
+});
+
+describe("saving", () => {
+  test("a saved game carries on where it left off", async () => {
+    game.s.money = 123;
+    game.s.gear.tool = 1;
+    game.s.bag = { iron: 4 };
+    standAt(35, -20);
+    game.t.carve(35, game.t.height(35, -20) - 1, -20, 1.5);
+    game.save();
+    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const ground = game.t.density(35, game.t.height(35, -20) - 1, -20);
+    const mined = [...game.ores.mined];
+
+    const reloaded = await startGame(save);
+    expect(reloaded.s.money).toBe(123);
+    expect(reloaded.s.gear.tool).toBe(1);
+    expect(reloaded.s.bag).toEqual({ iron: 4 });
+    expect(reloaded.p.pos.x).toBeCloseTo(35, 0);
+    expect([...reloaded.ores.mined]).toEqual(mined);
+    expect(
+      reloaded.t.density(35, reloaded.t.height(35, -20) - 1, -20),
+    ).toBeCloseTo(ground, 1);
+  });
+  // This is a real save's shape. Players lose progress if these names change.
+  test("saves keep the same names, so old saves still load", () => {
+    expect(Object.keys(JSON.parse(blankSave)).sort()).toEqual(
+      [
+        "money",
+        "bag",
+        "gear",
+        "fit",
+        "owned",
+        "pad",
+        "autopilot",
+        "goal",
+        "best",
+        "miles",
+        "orbits",
+        "stats",
+        "hints",
+        "vol",
+        "sens",
+        "gfx",
+        "pos",
+        "edits",
+        "ore",
+      ].sort(),
+    );
+  });
+});
