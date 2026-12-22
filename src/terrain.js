@@ -1,7 +1,7 @@
 // The island: a diggable density field meshed with surface nets, so the ground stays smooth.
 import * as THREE from 'three';
 import { PLANETS, ITEMS } from './data.js';
-import { V3, G, toonMat, makeNoise, rng, clamp, lerp, sstep, addSmoothN, inkMat, ball, Kit } from './toon.js';
+import { V3, G, toonMat, makeNoise, rng, clamp, lerp, sstep, addSmoothN, inkMat, ball, Kit, noiseU } from './toon.js';
 
 export const N = 192, HALF = N / 2, YMIN = -56, CELL = 0.5; // world size in metres, density cell size
 const GN = N / CELL, GY = 168, C = 24, SY = 7, SX = GN / C; // grid cells, cells per chunk, chunk counts
@@ -84,7 +84,10 @@ export class Terrain {
     return n;
   }
   flush(limit = 99) { for (const k of this.dirty) { if (limit-- <= 0) break; this.dirty.delete(k); this.meshChunk(...k.split(',').map(Number)); } }
-  cull(p, flying) { for (const m of this.chunks.values()) { const c = m.userData.c; m.visible = c.y > -4 || (!flying && c.distanceTo(p) < 58); } } // skip caves nobody can see
+  cull(p, flying) { // skip caves nobody can see, and leave their walls out of the shadow pass
+    const deep = !flying && this.height(p.x, p.z) - p.y > 2;
+    for (const m of this.chunks.values()) { const c = m.userData, d = c.c.distanceTo(p); m.visible = deep ? d < 62 : c.shallow < 3 || (!flying && d < 26); m.castShadow = c.shallow < 3 || (deep && d < 30); }
+  }
   allChunks() { const l = []; for (let a = 0; a < SX; a++) for (let c = 0; c < SX; c++) for (let b = 0; b < SY; b++) l.push([a, b, c]); return l; }
 
   meshChunk(a, b, c) {
@@ -105,7 +108,7 @@ export class Terrain {
       idx[(j * S + k) * S + i] = pos.length / 3; pos.push(x, y, z); this.normal(x, y, z, n); nor.push(n.x, n.y, n.z); dep.push(this.height(x, z) - y);
     }
     const V = (i, j, k) => idx[(j * S + k) * S + i];
-    const quad = (p, q, r, s, flip) => { if (p < 0 || q < 0 || r < 0 || s < 0) return; flip ? ind.push(p, r, q, p, s, r) : ind.push(p, q, r, p, r, s); };
+    const quad = (p, q, r, s, flip) => { if (p < 0 || q < 0 || r < 0 || s < 0) return; flip ? ind.push(p, r, q, p, s, r) : ind.push(p, q, r, p, r, s); }; let shallow = 99; for (const v of dep) if (v < shallow) shallow = v;
     for (let j = 1; j < S; j++) for (let k = 1; k < S; k++) for (let i = 1; i < S; i++) {
       const o = ((by + j - 1) * W + bz + k - 1) * W + bx + i - 1, s = D[o] > 0;
       if (s !== D[o + 1] > 0) quad(V(i, j - 1, k - 1), V(i, j, k - 1), V(i, j, k), V(i, j - 1, k), !s);
@@ -116,6 +119,7 @@ export class Terrain {
     if (!ind.length) { if (mesh) { this.scene.remove(mesh); mesh.geometry.dispose(); this.chunks.delete(key); } return; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('dep', new THREE.Float32BufferAttribute(dep, 1)); g.setIndex(ind);
     if (mesh) { mesh.geometry.dispose(); mesh.geometry = g; } else { mesh = new THREE.Mesh(g, this.mat); mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.userData.c = new V3((a + 0.5) * C * CELL - HALF, (b + 0.5) * C * CELL + YMIN, (c + 0.5) * C * CELL - HALF); this.scene.add(mesh); this.chunks.set(key, mesh); }
+    mesh.userData.shallow = shallow;
   }
 
   buildMaterial() {
@@ -124,7 +128,7 @@ export class Terrain {
     const t = this.map = new THREE.DataTexture(half, W, W, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     const L = this.planet.layers.map(l => new THREE.Color(l.color));
     this.mat = toonMat({ color: 0xffffff }, s => {
-      Object.assign(s.uniforms, { uMap: { value: t }, L0: { value: L[0] }, L1: { value: L[1] }, L2: { value: L[2] }, L3: { value: L[3] } });
+      Object.assign(noiseU(s.uniforms), { uMap: { value: t }, L0: { value: L[0] }, L1: { value: L[1] }, L2: { value: L[2] }, L3: { value: L[3] } });
       s.vertexShader = 'attribute float dep; varying float vDep; varying vec3 vW, vNW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDep = dep; vW = position; vNW = normal;');
       s.fragmentShader = '#define TERRAIN\nuniform sampler2D uMap; uniform vec3 L0, L1, L2, L3; varying float vDep; varying vec3 vW, vNW;\n' + NOISE_GLSL + s.fragmentShader
         .replace('#include <color_fragment>', `
@@ -139,11 +143,10 @@ export class Terrain {
           float ln = min(min(abs(dd - 5.), abs(dd - 18.)), abs(dd - 32.));
           // painted patches and pebbles
           float blot = smoothstep(.12, .17, n3(vW * .9 + 31.)); c *= 1. - .1 * blot;
-          vec3 cell = cells(vW * mix(.8, 1.15, step(5., dd))); float peb = step(cell.z, .42);
-          float pr = cell.x; vec3 pc = c * (1.18 - .12 * step(18., dd)); 
-          c = mix(c, c * .72, peb * smoothstep(.36, .33, pr) ); c = mix(c, pc, peb * smoothstep(.30, .27, pr));
+          float pr = pebbles(vW * mix(.8, 1.15, step(5., dd))).r; vec3 pc = c * (1.18 - .12 * step(18., dd)); 
+          c = mix(c, c * .72, 1. - smoothstep(.33, .36, pr)); c = mix(c, pc, 1. - smoothstep(.27, .30, pr));
           c = mix(c, c * .62, smoothstep(.13, .09, ln) * step(1.5, vDep));
-          float glow = step(32., dd) * smoothstep(.22, .16, cells(vW * 1.4 + 5.).x) * step(cells(vW * 1.4 + 5.).z, .3);
+          float glow = step(32., dd) * (1. - smoothstep(.16, .22, pebbles(vW * 1.4 + 5.).g));
           // grass, sand and paths on top
           float top = smoothstep(.62, .42, vDep + mid * .3 + (1. - wn.y) * .85) * step(.25, wn.y);
           float drip = smoothstep(.55 + mid * .7, .48 + mid * .7, vDep + .1);
@@ -157,7 +160,7 @@ export class Terrain {
           float rocky = smoothstep(14.4, 14.6, hm.r + wob * 1.5);
           vec3 topc = mix(grass, sand, beach); topc = mix(topc, L1 * 1.12, rocky);
           float pth = smoothstep(.48, .52, hm.g + mid * .12); float prim = smoothstep(.36, .4, hm.g + mid * .12) - pth;
-          vec3 pathc = mix(vec3(.80,.58,.34), vec3(.72,.49,.28), blot); vec3 pp = cells(vec3(vW.xz * 1.1, 2.)); pathc = mix(pathc, vec3(.9,.72,.48), step(pp.z, .4) * smoothstep(.3, .27, pp.x));
+          vec3 pathc = mix(vec3(.80,.58,.34), vec3(.72,.49,.28), blot); pathc = mix(pathc, vec3(.9,.72,.48), 1. - smoothstep(.27, .3, pebbles(vec3(vW.xz * 1.1, 2.3)).r));
           topc = mix(topc, pathc, pth); topc = mix(topc, vec3(.55,.36,.2), prim * .8);
           c = mix(c, topc, g); c = mix(c, c * .62, (smoothstep(.0,.3,g) - smoothstep(.3,.9,g)) * .6);
           diffuseColor.rgb = c;`)
@@ -177,11 +180,12 @@ export class Terrain {
 }
 
 export const NOISE_GLSL = `
+precision highp sampler3D;
+uniform sampler3D uNoise, uCells;
+float n3(vec3 p){ vec3 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return texture(uNoise, (i + f + .5) / 32.).r - .5; }
+vec3 pebbles(vec3 p){ vec3 c = texture(uCells, p / 16.).rgb; return vec3(sqrt(c.rg * .5), c.b); }
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z) - .5; }
 vec3 cells(vec3 p){ vec3 b = floor(p), f = fract(p); vec3 r = vec3(9.);
   for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 g = vec3(x,y,z), o = h33(b+g); float d = length(g + .2 + o*.6 - f); if(d < r.x) r = vec3(d, r.x, o.x); }
   return r; }
@@ -226,8 +230,8 @@ export class Ores {
   update(p, range, force) {
     if (!force && this.last.distanceTo(p) < 3) return; this.last.copy(p);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new V3(), n = {}; for (const k in this.inst) n[k] = 0;
-    const near = this.near(p, 48);
-    for (const o of near) { const [m] = this.inst[o.type]; if (n[o.type] >= 400) continue; const w = 1 - 0.12 * (1 - o.hp / ITEMS[o.type].hp); m4.compose(o.p, q.setFromEuler(e.set(o.rot * 0.3, o.rot, o.rot * 0.2)), s.setScalar(o.s * w)); m.setMatrixAt(n[o.type]++, m4); }
+    const near = this.near(p, 48), T = this.t;
+    for (const o of near) { const e0 = o.p; if (T.density(e0.x, e0.y + 0.7, e0.z) > 0 && T.density(e0.x + 0.7, e0.y, e0.z) > 0 && T.density(e0.x - 0.7, e0.y, e0.z) > 0 && T.density(e0.x, e0.y, e0.z + 0.7) > 0 && T.density(e0.x, e0.y, e0.z - 0.7) > 0 && T.density(e0.x, e0.y - 0.7, e0.z) > 0) continue; /* fully buried */ const [m] = this.inst[o.type]; if (n[o.type] >= 400) continue; const w = 1 - 0.12 * (1 - o.hp / ITEMS[o.type].hp); m4.compose(o.p, q.setFromEuler(e.set(o.rot * 0.3, o.rot, o.rot * 0.2)), s.setScalar(o.s * w)); m.setMatrixAt(n[o.type]++, m4); }
     for (const k in this.inst) { const [m, o] = this.inst[k]; m.count = o.count = n[k]; m.instanceMatrix.needsUpdate = true; }
     let g = 0; const c = new THREE.Color(); near.sort((a, b) => a.p.distanceToSquared(p) - b.p.distanceToSquared(p));
     for (const o of near) { if (g >= 200 || o.p.distanceTo(p) > range + 3) break; o.p.toArray(this.gp, g * 3); c.set(ITEMS[o.type].color).toArray(this.gc, g * 3); g++; }
@@ -242,7 +246,7 @@ export function oreGeo(type) {
   if (type === 'crystal' || type === 'titanium') {
     const n = type === 'crystal' ? 7 : 5;
     for (let i = 0; i < n; i++) { const a = i / (n - 1) * 6.28, t = i === 0 ? 0 : 0.55 + r() * 0.35, h = i ? 0.55 + r() * 0.3 : 0.95, w = i ? 0.13 : 0.19; const g = new THREE.CapsuleGeometry(w, h, 6, type === 'crystal' ? 6 : 16); g.translate(0, h / 2, 0); k.add(g, i % 3 === 1 ? light : i % 3 === 2 ? dark : c, 0, -0.2, 0, Math.sin(a) * t, 0, Math.cos(a) * t); }
-    k.add(ball(0.32, 1.2, 0.7, 1.2, 14), dark, 0, -0.2, 0);
+    k.add(ball(0.32, 1.2, 0.7, 1.2, 12), dark, 0, -0.2, 0);
   } else {
     for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = i ? 0.3 + r() * 0.12 : 0, s = i ? 0.17 + r() * 0.14 : 0.36; k.add(ball(s, 1, 0.88, 1, 14), i % 3 === 0 ? c : i % 3 === 1 ? light : dark, Math.cos(a) * d, i ? (r() - 0.35) * 0.4 : 0, Math.sin(a) * d); }
   }

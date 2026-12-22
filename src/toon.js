@@ -67,13 +67,25 @@ export function addSmoothN(g) { // average normals over shared positions so outl
   return g;
 }
 
+// ---- Baked noise: one texture fetch instead of dozens of hashes per pixel ----
+const tex3 = (n, fill, ch) => { const d = new Uint8Array(n * n * n * ch); fill(d); const t = new THREE.Data3DTexture(d, n, n, n); t.format = ch === 1 ? THREE.RedFormat : THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+export const NOISE_TEX = tex3(32, d => { const r = rng(5); for (let i = 0; i < d.length; i++) d[i] = r() * 256; }, 1);
+export const CELL_TEX = (() => { // rounded pebbles tiling every 16 units. r: common pebbles, g: rare ones, b: gap between cells
+  const P = 16, S = 80, r = rng(11), pt = new Float32Array(P * P * P * 4); for (let i = 0; i < pt.length; i++) pt[i] = i % 4 === 3 ? r() : 0.2 + r() * 0.6;
+  return tex3(S, d => { let o = 0; for (let k = 0; k < S; k++) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = (i + 0.5) / 5, y = (j + 0.5) / 5, z = (k + 0.5) / 5, bx = x | 0, by = y | 0, bz = z | 0; let a = 9, b = 9, big = 9, rare = 9;
+    for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) { const q = ((((bz + f) & 15) * P + ((by + e) & 15)) * P + ((bx + c) & 15)) * 4, l = Math.hypot(bx + c + pt[q] - x, by + e + pt[q + 1] - y, bz + f + pt[q + 2] - z); if (l < a) { b = a; a = l; } else if (l < b) b = l; if (pt[q + 3] < 0.42 && l < big) big = l; if (pt[q + 3] < 0.3 && l < rare) rare = l; }
+    d[o++] = Math.min(255, big * big * 510); d[o++] = Math.min(255, rare * rare * 510); /* squared, so blending stays round */ d[o++] = Math.min(255, (b - a) * 255); d[o++] = 255; } }, 4);
+})();
+// adds the two textures to a shader's uniforms
+export const noiseU = u => Object.assign(u, { uNoise: { value: NOISE_TEX }, uCells: { value: CELL_TEX } });
+
 // ---- Shapes (all smooth and rounded) ----
 export function rbox(w, h, d, r = 0.12) {
   r = Math.min(r, w / 2, h / 2, d / 2);
-  const S = 8, g = new THREE.BoxGeometry(1, 1, 1, S, S, S), p = g.attributes.position, n = g.attributes.normal;
+  const S = 6, g = new THREE.BoxGeometry(1, 1, 1, S, S, S), p = g.attributes.position, n = g.attributes.normal;
   const remap = (t, half) => { // squeeze the outer rings of the grid into the rounded edge
     const i = Math.round((t + 0.5) * S), s = i < S / 2 ? -1 : 1, k = Math.min(i, S - i);
-    return k >= 3 ? (k === 3 ? s * (half - r) : 0) : s * (half - r + r * [1, 0.62, 0.3][k]);
+    return k === 3 ? 0 : s * (half - r + r * [1, 0.45, 0][k]);
   };
   for (let i = 0; i < p.count; i++) {
     const a = [remap(p.getX(i), w / 2), remap(p.getY(i), h / 2), remap(p.getZ(i), d / 2)], H = [w / 2 - r, h / 2 - r, d / 2 - r];

@@ -30,6 +30,35 @@ pnpm dev       # opens the game in your browser
 | Autopilot (once bought), speed up time | G, T |
 | Recover the rocket | Enter |
 
+### Xbox controller
+
+Plug it in or pair it, then press any button. On-screen prompts switch to match whatever you touched last.
+
+| On foot | |
+| --- | --- |
+| Walk, look, run | Left stick, right stick, hold LB or click the left stick |
+| Dig | RT |
+| Jump, jetpack | A |
+| Talk, open shop, use pad | X |
+| Build or upgrade the launch pad | Hold Y |
+| Mole Taxi | Hold D-pad down |
+| Field guide, star map | Menu, View |
+
+| Flying | |
+| --- | --- |
+| Tilt, zoom | Left stick, D-pad up and down |
+| Engine, drop boosters | X, A |
+| Autopilot, speed up time | Y, RB |
+| Recover the rocket | B |
+
+In menus: D-pad or left stick to move, A to pick, B to close, LB and RB to change tabs.
+
+Browsers only allow sound after a click or key press, so click once if the game is silent.
+
+## If it runs slowly
+
+The game lowers its drawing resolution by itself when frames take too long. To choose yourself, open the field guide and set Graphics to Sharpest or Fastest.
+
 ## Where things are
 
 ```
@@ -39,6 +68,7 @@ src/flight.js   rocket physics, steering guide, autopilot, height estimate
 src/models.js   every model, sculpted in code from rounded shapes
 src/toon.js     cel shading, ink outlines, shape helpers, noise
 src/world.js    sky, ocean planet, clouds, plants, smoke
+src/gamepad.js  Xbox controller, and the button names shown in prompts
 src/ui.js       panels, HUD and hints
 src/main.js     game loop, player, shops, launches, saving
 ```
