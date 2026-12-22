@@ -2,7 +2,7 @@
 // and menus are driven by moving a highlight between buttons.
 import { clamp } from "./toon.js";
 
-const WALK = {
+const WALK_BUTTONS = {
   0: "Space",
   2: "KeyE",
   3: "KeyB",
@@ -11,53 +11,60 @@ const WALK = {
   9: "KeyH",
   13: "KeyR",
 };
-const FLY = { 0: "Space", 1: "Enter", 2: "KeyX", 3: "KeyG", 5: "KeyT" };
-const btn = (t, c = "") => `<kbd class="pad ${c}">${t}</kbd>`,
-  kb = (...k) => k.map((x) => `<kbd>${x}</kbd>`).join("");
+const FLIGHT_BUTTONS = {
+  0: "Space",
+  1: "Enter",
+  2: "KeyX",
+  3: "KeyG",
+  5: "KeyT",
+};
+const padButton = (label, className = "") =>
+    `<kbd class="pad ${className}">${label}</kbd>`,
+  keyboardKeys = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("");
 // Every control mentioned on screen, as [keyboard, controller].
-const NAMES = {
-  move: [kb("W", "A", "S", "D"), btn("Left stick", "wide")],
-  tilt: [kb("W", "A", "S", "D"), btn("Left stick", "wide")],
-  look: ["the mouse", btn("Right stick", "wide")],
-  run: [kb("Shift"), btn("LB", "wide")],
-  jump: [kb("Space"), btn("A", "a")],
-  dig: ["the left mouse button", btn("RT", "wide")],
-  use: [kb("E"), btn("X", "x")],
-  build: [kb("B"), btn("Y", "y")],
-  taxi: [kb("R"), btn("D-pad down", "wide")],
-  guide: [kb("H"), btn("Menu", "wide")],
-  map: [kb("M"), btn("View", "wide")],
-  drop: [kb("Space"), btn("A", "a")],
-  engine: [kb("X"), btn("X", "x")],
-  auto: [kb("G"), btn("Y", "y")],
-  time: [kb("T"), btn("RB", "wide")],
-  recover: [kb("Enter"), btn("B", "b")],
+const CONTROL_NAMES = {
+  move: [keyboardKeys("W", "A", "S", "D"), padButton("Left stick", "wide")],
+  tilt: [keyboardKeys("W", "A", "S", "D"), padButton("Left stick", "wide")],
+  look: ["the mouse", padButton("Right stick", "wide")],
+  run: [keyboardKeys("Shift"), padButton("LB", "wide")],
+  jump: [keyboardKeys("Space"), padButton("A", "a")],
+  dig: ["the left mouse button", padButton("RT", "wide")],
+  use: [keyboardKeys("E"), padButton("X", "x")],
+  build: [keyboardKeys("B"), padButton("Y", "y")],
+  taxi: [keyboardKeys("R"), padButton("D-pad down", "wide")],
+  guide: [keyboardKeys("H"), padButton("Menu", "wide")],
+  map: [keyboardKeys("M"), padButton("View", "wide")],
+  drop: [keyboardKeys("Space"), padButton("A", "a")],
+  engine: [keyboardKeys("X"), padButton("X", "x")],
+  auto: [keyboardKeys("G"), padButton("Y", "y")],
+  time: [keyboardKeys("T"), padButton("RB", "wide")],
+  recover: [keyboardKeys("Enter"), padButton("B", "b")],
 };
 export const input = {
   pad: false,
-  text: (s) =>
-    s.replace(/\{(\w+)\}/g, (m, k) =>
-      NAMES[k] ? NAMES[k][input.pad ? 1 : 0] : m,
+  text: (message) =>
+    message.replace(/\{(\w+)\}/g, (match, name) =>
+      CONTROL_NAMES[name] ? CONTROL_NAMES[name][input.pad ? 1 : 0] : match,
     ),
 };
 
-const curve = (v) => {
-  const a = Math.abs(v);
-  return a < 0.15 ? 0 : Math.sign(v) * ((a - 0.15) / 0.85) ** 1.6;
+const curve = (value) => {
+  const size = Math.abs(value);
+  return size < 0.15 ? 0 : Math.sign(value) * ((size - 0.15) / 0.85) ** 1.6;
 };
 
 export class Gamepad {
   constructor(game) {
-    this.g = game;
-    this.was = [];
-    this.sent = {};
+    this.game = game;
+    this.wasDown = [];
+    this.heldKeys = {};
     this.x = this.y = 0;
-    this.rep = 0;
-    const kbUsed = () => this.device(false);
-    addEventListener("keydown", kbUsed);
+    this.repeatDelay = 0;
+    const keyboardUsed = () => this.device(false);
+    addEventListener("keydown", keyboardUsed);
     addEventListener(
       "mousedown",
-      (e) => e.isTrusted && e.detail !== 0 && kbUsed(),
+      (event) => event.isTrusted && event.detail !== 0 && keyboardUsed(),
     );
     addEventListener("gamepaddisconnected", () => {
       this.release();
@@ -69,214 +76,260 @@ export class Gamepad {
     input.pad = pad;
     document.body.classList.toggle("usepad", pad);
     if (!pad) this.release();
-    this.g.deviceChanged();
+    this.game.deviceChanged();
   }
   read() {
     try {
-      const l = [...navigator.getGamepads()].filter((p) => p?.connected);
-      return l.find((p) => p.mapping === "standard") || l[0];
+      const connected = [...navigator.getGamepads()].filter(
+        (pad) => pad?.connected,
+      );
+      return (
+        connected.find((pad) => pad.mapping === "standard") || connected[0]
+      );
     } catch {
       return null;
     }
   }
   release() {
-    const g = this.g;
-    for (const i in this.sent) g.keys[this.sent[i]] = false;
-    if (this.dig) g.mouse = this.dig = false;
-    this.sent = {};
-    this.was = [];
+    const game = this.game;
+    for (const button in this.heldKeys)
+      game.keys[this.heldKeys[button]] = false;
+    if (this.dig) game.mouse = this.dig = false;
+    this.heldKeys = {};
+    this.wasDown = [];
     this.x = this.y = 0;
     this.run = false;
   }
 
   poll(dt) {
-    const p = this.read(),
-      g = this.g;
-    if (!p) {
+    const pad = this.read(),
+      game = this.game;
+    if (!pad) {
       this.x = this.y = 0;
       return;
     }
-    const down = p.buttons.map((b) => b.pressed || b.value > 0.4),
-      ax = p.axes.map(curve),
-      hit = (i) => down[i] && !this.was[i];
+    const down = pad.buttons.map(
+        (button) => button.pressed || button.value > 0.4,
+      ),
+      axes = pad.axes.map(curve),
+      hit = (button) => down[button] && !this.wasDown[button];
     if (
       !input.pad &&
-      (down.some((d, i) => d && !this.was[i]) || ax.some((a) => a))
+      (down.some((isDown, button) => isDown && !this.wasDown[button]) ||
+        axes.some((value) => value))
     )
       this.device(true);
     if (!input.pad) {
-      this.was = down;
+      this.wasDown = down;
       return;
     }
-    const [lx = 0, ly = 0, rx = 0, ry = 0] = ax,
-      menu = g.mode === "panel" || g.mode === "title";
+    const [leftX = 0, leftY = 0, rightX = 0, rightY = 0] = axes,
+      inMenu = game.mode === "panel" || game.mode === "title";
     // let go of keys this controller was holding
-    down.forEach((d, i) => {
-      if (!d && this.sent[i]) {
-        g.keys[this.sent[i]] = false;
-        delete this.sent[i];
+    down.forEach((isDown, button) => {
+      if (!isDown && this.heldKeys[button]) {
+        game.keys[this.heldKeys[button]] = false;
+        delete this.heldKeys[button];
       }
     });
-    if (menu) {
+    if (inMenu) {
       this.x = this.y = 0;
-      this.menu(dt, hit, down, p, ry);
+      this.menu(dt, hit, down, pad, rightY);
     } else {
-      const fly = g.mode === "flight",
-        map = fly ? FLY : WALK;
-      this.x = lx;
-      this.y = -ly;
-      down.forEach((d, i) => {
-        if (hit(i) && map[i] && ["walk", "flight"].includes(g.mode)) {
-          this.sent[i] = map[i];
-          g.keys[map[i]] = true;
-          g.press(map[i]);
+      const flying = game.mode === "flight",
+        buttonKeys = flying ? FLIGHT_BUTTONS : WALK_BUTTONS;
+      this.x = leftX;
+      this.y = -leftY;
+      down.forEach((isDown, button) => {
+        if (
+          hit(button) &&
+          buttonKeys[button] &&
+          ["walk", "flight"].includes(game.mode)
+        ) {
+          this.heldKeys[button] = buttonKeys[button];
+          game.keys[buttonKeys[button]] = true;
+          game.press(buttonKeys[button]);
         }
       });
-      if (g.mode === "walk") {
+      if (game.mode === "walk") {
         if (hit(10)) this.run = !this.run;
-        if (Math.hypot(lx, ly) < 0.2) this.run = false;
-        const s = g.s.sens * dt;
-        g.p.yaw -= rx * 3 * s;
-        g.p.pitch = clamp(g.p.pitch - ry * 2.1 * s, -1.55, 1.55);
+        if (Math.hypot(leftX, leftY) < 0.2) this.run = false;
+        const lookSpeed = game.state.sens * dt;
+        game.player.yaw -= rightX * 3 * lookSpeed;
+        game.player.pitch = clamp(
+          game.player.pitch - rightY * 2.1 * lookSpeed,
+          -1.55,
+          1.55,
+        );
         if (down[7] !== !!this.dig) {
           this.dig = down[7];
-          g.mouse = down[7];
+          game.mouse = down[7];
         }
-      } else if (fly) {
-        g.fy -= rx * 2.4 * dt;
-        g.fp = clamp(g.fp + ry * 1.7 * dt, -1.3, 1.45);
+      } else if (flying) {
+        game.flightYaw -= rightX * 2.4 * dt;
+        game.flightPitch = clamp(
+          game.flightPitch + rightY * 1.7 * dt,
+          -1.3,
+          1.45,
+        );
         if (down[12] || down[13])
-          g.fz = clamp(g.fz * (1 + (down[13] ? 1 : -1) * dt), 0.5, 4);
+          game.flightZoom = clamp(
+            game.flightZoom * (1 + (down[13] ? 1 : -1) * dt),
+            0.5,
+            4,
+          );
       }
     }
-    if ((menu || g.mode !== "walk") && this.dig) this.dig = g.mouse = false;
-    this.was = down;
+    if ((inMenu || game.mode !== "walk") && this.dig)
+      this.dig = game.mouse = false;
+    this.wasDown = down;
   }
 
   // ---- menus ----
   root() {
-    return this.g.mode === "title"
+    return this.game.mode === "title"
       ? document.querySelector("#start")
       : document.querySelector("#panel");
   }
   items() {
-    const r = this.root();
-    return r && !r.hidden
-      ? [...r.querySelectorAll("button:not([disabled]), input, select")].filter(
-          (e) => e.offsetParent,
-        )
+    const root = this.root();
+    return root && !root.hidden
+      ? [
+          ...root.querySelectorAll("button:not([disabled]), input, select"),
+        ].filter((element) => element.offsetParent)
       : [];
   }
-  focus(e) {
-    document.querySelectorAll(".foc").forEach((x) => x.classList.remove("foc"));
-    this.cur = e;
-    if (!e) return;
-    e.classList.add("foc");
-    this.last = { key: e.dataset.do || e.id, r: e.getBoundingClientRect() };
-    if (e.closest("main"))
-      (e.closest(".row") || e).scrollIntoView({ block: "nearest" });
+  focus(element) {
+    document
+      .querySelectorAll(".foc")
+      .forEach((highlighted) => highlighted.classList.remove("foc"));
+    this.focused = element;
+    if (!element) return;
+    element.classList.add("foc");
+    this.last = {
+      key: element.dataset.do || element.id,
+      rect: element.getBoundingClientRect(),
+    };
+    if (element.closest("main"))
+      (element.closest(".row") || element).scrollIntoView({ block: "nearest" });
   }
   refocus(fresh) {
     // after a panel redraws, stay where we were
     if (!input.pad) return;
-    const l = this.items();
-    if (!l.length) return this.focus(null);
-    let e = null;
+    const items = this.items();
+    if (!items.length) return this.focus(null);
+    let target = null;
     if (!fresh && this.last) {
-      e = l.find((x) => (x.dataset.do || x.id) === this.last.key);
-      if (!e) {
-        const c = this.last.r;
-        e = l.reduce((a, b) => {
-          const d = (x) => {
-            const r = x.getBoundingClientRect();
-            return Math.hypot(r.x + r.width - c.x - c.width, r.y - c.y);
+      target = items.find(
+        (item) => (item.dataset.do || item.id) === this.last.key,
+      );
+      if (!target) {
+        const previous = this.last.rect;
+        target = items.reduce((nearest, item) => {
+          const distance = (element) => {
+            const rect = element.getBoundingClientRect();
+            return Math.hypot(
+              rect.x + rect.width - previous.x - previous.width,
+              rect.y - previous.y,
+            );
           };
-          return d(b) < d(a) ? b : a;
+          return distance(item) < distance(nearest) ? item : nearest;
         });
       }
     }
     this.focus(
-      e ||
-        l.find((x) => x.matches(".go")) ||
-        l.find((x) => x.closest("main")) ||
-        l[0],
+      target ||
+        items.find((item) => item.matches(".go")) ||
+        items.find((item) => item.closest("main")) ||
+        items[0],
     );
   }
-  menu(dt, hit, down, p, ry) {
-    const g = this.g;
-    if (!this.cur?.isConnected || !this.cur.offsetParent) this.refocus(false);
-    const main = document.querySelector("#panel main");
-    if (main && ry) main.scrollTop += ry * 900 * dt;
-    if (hit(0) && this.cur) {
-      const e = this.cur;
-      if (e.tagName === "SELECT") {
-        e.selectedIndex = (e.selectedIndex + 1) % e.options.length;
-        e.dispatchEvent(new Event("input", { bubbles: true }));
-      } else e.click();
+  menu(dt, hit, down, pad, rightY) {
+    const game = this.game;
+    if (!this.focused?.isConnected || !this.focused.offsetParent)
+      this.refocus(false);
+    const scrollArea = document.querySelector("#panel main");
+    if (scrollArea && rightY) scrollArea.scrollTop += rightY * 900 * dt;
+    if (hit(0) && this.focused) {
+      const element = this.focused;
+      if (element.tagName === "SELECT") {
+        element.selectedIndex =
+          (element.selectedIndex + 1) % element.options.length;
+        element.dispatchEvent(new Event("input", { bubbles: true }));
+      } else element.click();
       return;
     }
-    if (g.mode === "panel" && (hit(1) || hit(9))) {
-      g.press("Escape");
+    if (game.mode === "panel" && (hit(1) || hit(9))) {
+      game.press("Escape");
       return;
     }
     if (hit(4) || hit(5)) {
-      const t = [...document.querySelectorAll("#panel .tabs button")],
-        i = t.findIndex((b) => b.classList.contains("on"));
-      if (t.length) {
-        t[(i + (hit(5) ? 1 : t.length - 1)) % t.length].click();
+      const tabs = [...document.querySelectorAll("#panel .tabs button")],
+        current = tabs.findIndex((tab) => tab.classList.contains("on"));
+      if (tabs.length) {
+        tabs[(current + (hit(5) ? 1 : tabs.length - 1)) % tabs.length].click();
         this.refocus(true);
       }
       return;
     }
-    const ax = p.axes[0] || 0,
-      ay = p.axes[1] || 0,
-      dx = down[15] || ax > 0.55 ? 1 : down[14] || ax < -0.55 ? -1 : 0,
-      dy = down[13] || ay > 0.55 ? 1 : down[12] || ay < -0.55 ? -1 : 0;
-    if (!dx && !dy) {
-      this.rep = 0;
+    const stickX = pad.axes[0] || 0,
+      stickY = pad.axes[1] || 0,
+      moveX =
+        down[15] || stickX > 0.55 ? 1 : down[14] || stickX < -0.55 ? -1 : 0,
+      moveY =
+        down[13] || stickY > 0.55 ? 1 : down[12] || stickY < -0.55 ? -1 : 0;
+    if (!moveX && !moveY) {
+      this.repeatDelay = 0;
       this.held = false;
       return;
     }
-    this.rep -= dt;
-    if (this.rep > 0) return;
-    this.rep = this.held ? 0.12 : 0.34;
+    this.repeatDelay -= dt;
+    if (this.repeatDelay > 0) return;
+    this.repeatDelay = this.held ? 0.12 : 0.34;
     this.held = true;
-    const e = this.cur;
-    if (!e) return this.refocus(true);
-    if (e.type === "range" && dx) {
-      e.value = +e.value + dx * +e.step;
-      e.dispatchEvent(new Event("input", { bubbles: true }));
+    const element = this.focused;
+    if (!element) return this.refocus(true);
+    if (element.type === "range" && moveX) {
+      element.value = +element.value + moveX * +element.step;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
       return;
     }
-    const a = e.getBoundingClientRect(),
-      ax0 = a.x + a.width / 2,
-      ay0 = a.y + a.height / 2;
+    const from = element.getBoundingClientRect(),
+      fromX = from.x + from.width / 2,
+      fromY = from.y + from.height / 2;
     let best = null,
-      bs = 1e9;
-    for (const o of this.items()) {
-      if (o === e) continue;
-      const r = o.getBoundingClientRect(),
-        ox = Math.max(r.x, Math.min(r.right, ax0)) - ax0,
-        x = r.x + r.width / 2 - ax0,
-        y = r.y + r.height / 2 - ay0;
-      if (dy ? y * dy < 6 : x * dx < 6 || Math.abs(y) > 40) continue;
-      const s = dy ? Math.abs(y) + Math.abs(ox) * 1.5 : Math.abs(x);
-      if (s < bs) {
-        bs = s;
-        best = o;
+      bestScore = 1e9;
+    for (const item of this.items()) {
+      if (item === element) continue;
+      const rect = item.getBoundingClientRect(),
+        gapX = Math.max(rect.x, Math.min(rect.right, fromX)) - fromX,
+        offsetX = rect.x + rect.width / 2 - fromX,
+        offsetY = rect.y + rect.height / 2 - fromY;
+      if (
+        moveY
+          ? offsetY * moveY < 6
+          : offsetX * moveX < 6 || Math.abs(offsetY) > 40
+      )
+        continue;
+      const score = moveY
+        ? Math.abs(offsetY) + Math.abs(gapX) * 1.5
+        : Math.abs(offsetX);
+      if (score < bestScore) {
+        bestScore = score;
+        best = item;
       }
     }
     if (best) {
       this.focus(best);
-      this.g.sound("hover", 0.5);
+      this.game.sound("hover", 0.5);
     }
   }
-  rumble(strong, weak, ms) {
+  rumble(strong, weak, duration) {
     if (!input.pad) return;
     try {
       this.read()
         ?.vibrationActuator?.playEffect("dual-rumble", {
-          duration: ms,
+          duration: duration,
           strongMagnitude: strong,
           weakMagnitude: weak,
         })

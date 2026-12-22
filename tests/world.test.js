@@ -75,24 +75,24 @@ describe("particles", () => {
   test("fade away when their time is up", () => {
     const puffs = new Puffs(new Scene());
     puffs.burst(start, 8, 0xffffff, 3, 0.1, 0.5);
-    expect(puffs.p).toHaveLength(8);
+    expect(puffs.particles).toHaveLength(8);
     puffs.update(0.1, start);
-    expect(puffs.p).toHaveLength(8);
+    expect(puffs.particles).toHaveLength(8);
     puffs.update(1, start);
-    expect(puffs.p).toHaveLength(0);
+    expect(puffs.particles).toHaveLength(0);
   });
   test("never go over the limit", () => {
     const puffs = new Puffs(new Scene(), 20);
     puffs.burst(start, 50, 0xffffff, 3, 0.1, 5);
-    expect(puffs.p).toHaveLength(20);
+    expect(puffs.particles).toHaveLength(20);
   });
   test("fall when given gravity", () => {
     const puffs = new Puffs(new Scene());
-    puffs.add(start, new Vector3(), 0.1, 5, 0xffffff, { g: 9 });
+    puffs.add(start, new Vector3(), 0.1, 5, 0xffffff, { gravity: 9 });
     puffs.add(start, new Vector3(), 0.1, 5, 0xffffff);
     for (let i = 0; i < 30; i++) puffs.update(1 / 60, start);
-    expect(puffs.p[0].p.y).toBeLessThan(9.8);
-    expect(puffs.p[1].p.y).toBeCloseTo(10);
+    expect(puffs.particles[0].pos.y).toBeLessThan(9.8);
+    expect(puffs.particles[1].pos.y).toBeCloseTo(10);
   });
   test("ore flies to the player and is collected once", () => {
     const puffs = new Puffs(new Scene());
@@ -107,7 +107,7 @@ test("the sky knows how high the camera is", () => {
   const scene = new Scene();
   const sky = new Sky(scene, new Terrain(scene, PLANETS.home));
   sky.update({ position: new Vector3(0, 3000, 0) });
-  expect(sky.u.uAlt.value).toBeCloseTo(3000);
+  expect(sky.uniforms.uAlt.value).toBeCloseTo(3000);
   expect(sky.halo.visible).toBe(true);
   sky.update({ position: new Vector3(0, 10, 0) });
   expect(sky.halo.visible).toBe(false);

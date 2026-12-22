@@ -39,7 +39,9 @@ describe("specs", () => {
 
 describe("estimated height", () => {
   test("better parts go higher", () => {
-    const heights = [0, 1, 2, 3].map((t) => estimate(planet, rocketOfTier(t)));
+    const heights = [0, 1, 2, 3].map((tier) =>
+      estimate(planet, rocketOfTier(tier)),
+    );
     expect(heights[0]).toBeGreaterThan(100);
     expect(heights[1]).toBeGreaterThan(500);
     for (let i = 1; i < heights.length; i++)
@@ -61,19 +63,19 @@ describe("flying", () => {
   test("climbs, burns its fuel, then falls", () => {
     const flight = launch(rocketOfTier(1));
     for (let i = 0; i < 60; i++) flight.step(1 / 60);
-    expect(flight.alt).toBeGreaterThan(5);
+    expect(flight.altitude).toBeGreaterThan(5);
     expect(flight.fuel).toBeLessThan(PARTS.body[1].fuel);
     for (let i = 0; i < 60 * 25; i++) flight.step(1 / 60);
     expect(flight.fuel).toBe(0);
-    expect(flight.vup).toBeLessThan(0);
-    expect(flight.max).toBeGreaterThan(flight.alt);
+    expect(flight.climbSpeed).toBeLessThan(0);
+    expect(flight.highest).toBeGreaterThan(flight.altitude);
   });
   test("stays on the pad with the engine off", () => {
     const flight = launch(rocketOfTier(1));
     flight.engine = false;
     for (let i = 0; i < 120; i++) flight.step(1 / 60);
     expect(flight.lift).toBe(false);
-    expect(flight.alt).toBeCloseTo(0);
+    expect(flight.altitude).toBeCloseTo(0);
   });
   test("steering tips the rocket over", () => {
     const flight = launch(rocketOfTier(4));
@@ -89,7 +91,7 @@ describe("flying", () => {
       flight.lift = true;
       flight.chute = chute;
       for (let i = 0; i < 300; i++) flight.step(1 / 60);
-      return -flight.vup;
+      return -flight.climbSpeed;
     };
     expect(fall(true)).toBeLessThan(12);
     expect(fall(false)).toBeGreaterThan(30);
@@ -111,7 +113,7 @@ test("following the guide takes the best rocket to orbit", () => {
     const guide = flight.guide();
     flight.engine = guide.engine;
     flight.step(1 / 60, flight.autosteer(guide.dir));
-    if (flight.boosters && flight.bfuel <= 0) flight.drop();
+    if (flight.boosters && flight.boosterFuel <= 0) flight.drop();
     seconds += 1 / 60;
   }
   expect(flight.orbit).toBe(true);

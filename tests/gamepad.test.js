@@ -23,11 +23,11 @@ beforeEach(() => {
     mode: "walk",
     keys: {},
     mouse: false,
-    s: { sens: 1 },
-    p: { yaw: 0, pitch: 0 },
-    fy: 0,
-    fp: 0,
-    fz: 1,
+    state: { sens: 1 },
+    player: { yaw: 0, pitch: 0 },
+    flightYaw: 0,
+    flightPitch: 0,
+    flightZoom: 1,
     press: vi.fn(),
     deviceChanged: vi.fn(),
     sound: vi.fn(),
@@ -53,8 +53,8 @@ describe("on foot", () => {
   test("the right stick looks around", () => {
     controller.axes = [0, 0, 1, 1];
     gamepad.poll(1);
-    expect(game.p.yaw).toBeCloseTo(-3);
-    expect(game.p.pitch).toBeCloseTo(-1.55);
+    expect(game.player.yaw).toBeCloseTo(-3);
+    expect(game.player.pitch).toBeCloseTo(-1.55);
   });
   test("buttons press keys, once per press, and let go", () => {
     button(X, true);

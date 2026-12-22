@@ -76,10 +76,10 @@ describe("goals", () => {
   test.each(GOALS)("$id is not already done in a new game", (goal) => {
     expect(goal.done(newSave())).toBe(false);
   });
-  test.each(GOALS.filter((goal) => goal.prog))(
+  test.each(GOALS.filter((goal) => goal.progress))(
     "$id shows progress that starts at zero",
     (goal) => {
-      const [now, target] = goal.prog(newSave());
+      const [now, target] = goal.progress(newSave());
       expect(now).toBe(0);
       expect(target).toBeGreaterThan(0);
     },

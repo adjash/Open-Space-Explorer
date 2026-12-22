@@ -14,158 +14,170 @@ import { specs, estimate } from "./flight.js";
 import { audio } from "./audio.js";
 import { input } from "./gamepad.js";
 
-export const $ = (s) => document.querySelector(s);
-export const cash = (n) => "$" + Math.floor(n).toLocaleString("en-GB");
-export const metres = (n) => Math.floor(n).toLocaleString("en-GB") + " m";
-const hex = (c) => "#" + c.toString(16).padStart(6, "0");
+export const findElement = (selector) => document.querySelector(selector);
+export const cash = (amount) =>
+  "$" + Math.floor(amount).toLocaleString("en-GB");
+export const metres = (distance) =>
+  Math.floor(distance).toLocaleString("en-GB") + " m";
+const cssColor = (color) => "#" + color.toString(16).padStart(6, "0");
 
 export class UI {
   constructor(game) {
-    this.g = game;
-    this.panel = $("#panel");
+    this.game = game;
+    this.panel = findElement("#panel");
     this.tab = "sell";
     this.slot = "nose";
-    this.panel.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-do]");
-      if (!b || b.disabled) return;
-      const [f, ...a] = b.dataset.do.split(":");
-      this[f](...a);
+    this.panel.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-do]");
+      if (!button || button.disabled) return;
+      const [action, ...details] = button.dataset.do.split(":");
+      this[action](...details);
     });
-    this.panel.addEventListener("input", (e) => {
-      if (e.target.id === "vol") {
-        audio.set(+e.target.value);
-        this.g.s.vol = +e.target.value;
+    this.panel.addEventListener("input", (event) => {
+      if (event.target.id === "vol") {
+        audio.set(+event.target.value);
+        this.game.state.vol = +event.target.value;
       }
-      if (e.target.id === "sens") this.g.s.sens = +e.target.value;
-      if (e.target.id === "gfx") this.g.setGfx(e.target.value);
+      if (event.target.id === "sens")
+        this.game.state.sens = +event.target.value;
+      if (event.target.id === "gfx") this.game.setGfx(event.target.value);
     });
   }
   tip(title, text, time = 9) {
-    const d = document.createElement("div");
-    d.className = "tip";
-    d.innerHTML = `<b>${title}</b>${input.text(text)}`;
-    const box = $("#tips");
-    box.append(d);
+    const element = document.createElement("div");
+    element.className = "tip";
+    element.innerHTML = `<b>${title}</b>${input.text(text)}`;
+    const box = findElement("#tips");
+    box.append(element);
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => {
-      d.classList.add("out");
-      setTimeout(() => d.remove(), 450);
+      element.classList.add("out");
+      setTimeout(() => element.remove(), 450);
     }, time * 1000);
   }
   once(id, title, text) {
-    const h = this.g.s.hints;
-    if (h[id]) return;
-    h[id] = 1;
+    const hints = this.game.state.hints;
+    if (hints[id]) return;
+    hints[id] = 1;
     this.tip(title, text, 11);
     audio.play("pop2", 0.5);
   }
-  big(a, b = "", t = 2.4) {
-    $("#big").innerHTML = `<div>${a}${b ? `<span>${b}</span>` : ""}</div>`;
-    clearTimeout(this.bt);
-    this.bt = setTimeout(() => ($("#big").innerHTML = ""), t * 1000);
+  big(title, subtitle = "", seconds = 2.4) {
+    findElement("#big").innerHTML =
+      `<div>${title}${subtitle ? `<span>${subtitle}</span>` : ""}</div>`;
+    clearTimeout(this.bigTimer);
+    this.bigTimer = setTimeout(
+      () => (findElement("#big").innerHTML = ""),
+      seconds * 1000,
+    );
   }
 
   goal(pulse) {
-    const s = this.g.s,
-      i = s.goal,
-      o = GOALS[i],
-      el = $("#goal");
-    if (!o) {
-      el.innerHTML = `<small>All goals done</small><h2>You made it to space</h2><p>Keep digging, or see how much fuel you can bring home. New planets are coming next.</p>`;
+    const state = this.game.state,
+      number = state.goal,
+      goal = GOALS[number],
+      element = findElement("#goal");
+    if (!goal) {
+      element.innerHTML = `<small>All goals done</small><h2>You made it to space</h2><p>Keep digging, or see how much fuel you can bring home. New planets are coming next.</p>`;
       return;
     }
-    let p = o.prog
-      ? o.prog(s)
-      : o.cash && s.money < o.cash
-        ? [Math.floor(s.money), o.cash, "$"]
+    let progress = goal.progress
+      ? goal.progress(state)
+      : goal.cash && state.money < goal.cash
+        ? [Math.floor(state.money), goal.cash, "$"]
         : null;
-    const lab = p
-      ? p[2] === "$"
-        ? `${cash(p[0])} of ${cash(p[1])} saved`
-        : `${p[0].toLocaleString("en-GB")} of ${p[1].toLocaleString("en-GB")}${p[2] ? " " + p[2] : ""}`
+    const label = progress
+      ? progress[2] === "$"
+        ? `${cash(progress[0])} of ${cash(progress[1])} saved`
+        : `${progress[0].toLocaleString("en-GB")} of ${progress[1].toLocaleString("en-GB")}${progress[2] ? " " + progress[2] : ""}`
       : "";
-    const html = `<small>Goal ${i + 1} of ${GOALS.length}</small><h2>${o.title}</h2><p>${o.tip}</p>${p ? `<div class="bar"><i style="width:${(p[0] / p[1]) * 100}%"></i></div><small>${lab}</small>` : ""}`;
-    if (this.gh !== html + input.pad) {
-      el.innerHTML = input.text(html);
-      this.gh = html + input.pad;
+    const html = `<small>Goal ${number + 1} of ${GOALS.length}</small><h2>${goal.title}</h2><p>${goal.tip}</p>${progress ? `<div class="bar"><i style="width:${(progress[0] / progress[1]) * 100}%"></i></div><small>${label}</small>` : ""}`;
+    if (this.goalHtml !== html + input.pad) {
+      element.innerHTML = input.text(html);
+      this.goalHtml = html + input.pad;
     }
     if (pulse) {
-      el.classList.remove("pulse");
-      void el.offsetWidth;
-      el.classList.add("pulse");
+      element.classList.remove("pulse");
+      void element.offsetWidth;
+      element.classList.add("pulse");
     }
   }
   hud() {
-    const { s } = this.g,
-      n = this.g.bagCount(),
-      max = GEAR.bag[s.gear.bag].size;
-    $("#money").textContent = cash(s.money);
-    $("#bagText").textContent =
-      n >= max ? `Bag full, ${n} of ${max}` : `Bag ${n} of ${max}`;
-    $("#bag").classList.toggle("full", n >= max);
-    $("#bag .bar i").style.width = (n / max) * 100 + "%";
-    $("#bagItems").innerHTML = Object.entries(s.bag)
-      .filter((e) => e[1])
+    const { state } = this.game,
+      count = this.game.bagCount(),
+      capacity = GEAR.bag[state.gear.bag].size;
+    findElement("#money").textContent = cash(state.money);
+    findElement("#bagText").textContent =
+      count >= capacity
+        ? `Bag full, ${count} of ${capacity}`
+        : `Bag ${count} of ${capacity}`;
+    findElement("#bag").classList.toggle("full", count >= capacity);
+    findElement("#bag .bar i").style.width = (count / capacity) * 100 + "%";
+    findElement("#bagItems").innerHTML = Object.entries(state.bag)
+      .filter((entry) => entry[1])
       .map(
-        ([k, v]) =>
-          `<span>${v} ${ITEMS[k].name.toLowerCase()}<i style="background:${hex(ITEMS[k].color)}"></i></span>`,
+        ([type, count]) =>
+          `<span>${count} ${ITEMS[type].name.toLowerCase()}<i style="background:${cssColor(ITEMS[type].color)}"></i></span>`,
       )
       .join("");
     this.goal();
   }
 
-  show(html, cls, col) {
-    this.panel.className = cls;
-    this.panel.style.setProperty("--c", col);
-    const m = this.panel.querySelector("main"),
-      y = m ? m.scrollTop : 0;
+  show(html, className, color) {
+    this.panel.className = className;
+    this.panel.style.setProperty("--c", color);
+    const oldMain = this.panel.querySelector("main"),
+      scrollTop = oldMain ? oldMain.scrollTop : 0;
     const fresh = this.panel.hidden;
     this.panel.innerHTML = input.text(html);
     this.panel.hidden = false;
-    const m2 = this.panel.querySelector("main");
-    if (m2) m2.scrollTop = y;
-    this.g.gp.refocus(fresh);
+    const newMain = this.panel.querySelector("main");
+    if (newMain) newMain.scrollTop = scrollTop;
+    this.game.gamepad.refocus(fresh);
   }
   close() {
     this.panel.hidden = true;
     this.kind = null;
-    this.g.closed();
+    this.game.closed();
   }
-  head(t) {
-    return `<header><h2>${t}</h2><b>${cash(this.g.s.money)}</b><button data-do="close" aria-label="Close">Close</button></header>`;
+  head(title) {
+    return `<header><h2>${title}</h2><b>${cash(this.game.state.money)}</b><button data-do="close" aria-label="Close">Close</button></header>`;
   }
 
   forge(tab = this.tab) {
     this.kind = "forge";
     this.tab = tab;
-    const { s } = this.g,
-      items = Object.entries(s.bag).filter((e) => e[1]),
-      total = items.reduce((a, [k, v]) => a + v * ITEMS[k].price, 0);
+    const { state } = this.game,
+      items = Object.entries(state.bag).filter((entry) => entry[1]),
+      total = items.reduce(
+        (sum, [type, count]) => sum + count * ITEMS[type].price,
+        0,
+      );
     const body =
       tab === "sell"
         ? items.length
           ? items
               .map(
-                ([k, v]) =>
-                  `<div class="row"><div><h3><i class="dot" style="background:${hex(ITEMS[k].color)}"></i>${ITEMS[k].name}</h3><p>${v} at ${cash(ITEMS[k].price)} each</p></div><button data-do="sell:${k}">Sell for ${cash(v * ITEMS[k].price)}</button></div>`,
+                ([type, count]) =>
+                  `<div class="row"><div><h3><i class="dot" style="background:${cssColor(ITEMS[type].color)}"></i>${ITEMS[type].name}</h3><p>${count} at ${cash(ITEMS[type].price)} each</p></div><button data-do="sell:${type}">Sell for ${cash(count * ITEMS[type].price)}</button></div>`,
               )
               .join("")
           : `<p>Your bag is empty. Look for glints in the ground, dig them out, and bring them here.</p>`
         : Object.entries(GEAR)
-            .map(([k, list]) => {
-              const c = s.gear[k],
-                cur = list[c],
-                nx = list[c + 1];
+            .map(([kind, levels]) => {
+              const level = state.gear[kind],
+                current = levels[level],
+                next = levels[level + 1];
               const label = {
                 tool: "Digging tool",
                 bag: "Bag",
                 jet: "Jetpack",
                 lamp: "Light",
                 scanner: "Ore finder",
-              }[k];
-              return nx
-                ? `<div class="row"><div><em>${label}, you have: ${cur.name}</em><h3>${nx.name}</h3><p>${nx.desc}</p></div><button data-do="gear:${k}" ${s.money < nx.price ? "disabled" : ""}>${cash(nx.price)}</button></div>`
-                : `<div class="row on"><div><em>${label}</em><h3>${cur.name}</h3><p>${cur.desc}</p></div><em>Best one</em></div>`;
+              }[kind];
+              return next
+                ? `<div class="row"><div><em>${label}, you have: ${current.name}</em><h3>${next.name}</h3><p>${next.desc}</p></div><button data-do="gear:${kind}" ${state.money < next.price ? "disabled" : ""}>${cash(next.price)}</button></div>`
+                : `<div class="row on"><div><em>${label}</em><h3>${current.name}</h3><p>${current.desc}</p></div><em>Best one</em></div>`;
             })
             .join("");
     this.show(
@@ -174,84 +186,87 @@ export class UI {
       "#ef6a50",
     );
   }
-  sell(k) {
-    this.g.sell(k);
+  sell(type) {
+    this.game.sell(type);
     this.forge("sell");
   }
-  gear(k) {
-    this.g.buyGear(k);
+  gear(kind) {
+    this.game.buyGear(kind);
     this.forge("gear");
   }
 
   builder(slot = this.slot) {
     this.kind = "builder";
     this.slot = slot;
-    const { s } = this.g,
-      sp = specs(s.fit),
-      est = sp.ready ? estimate(this.g.planet, s.fit) : 0,
-      atPad = this.g.at === "pad" && s.pad > 0;
+    const { state } = this.game,
+      rocketSpecs = specs(state.fit),
+      reach = rocketSpecs.ready ? estimate(this.game.planet, state.fit) : 0,
+      atPad = this.game.at === "pad" && state.pad > 0;
     const missing = SLOTS.filter(
-        (x) => x.id !== "boost" && s.fit[x.id] < 0,
-      ).map((x) => x.name.toLowerCase()),
-      need = sp.P.body?.pad || 0,
-      twr = sp.thrust / sp.mass / this.g.planet.gravity;
-    const why = missing.length
+        (slotInfo) => slotInfo.id !== "boost" && state.fit[slotInfo.id] < 0,
+      ).map((slotInfo) => slotInfo.name.toLowerCase()),
+      padNeeded = rocketSpecs.parts.body?.pad || 0,
+      liftRatio =
+        rocketSpecs.thrust / rocketSpecs.mass / this.game.planet.gravity;
+    const problem = missing.length
       ? `Still needs: ${missing.join(", ")}.`
-      : s.pad < 1
+      : state.pad < 1
         ? "Build a launch pad first, just south of town."
-        : need > s.pad
-          ? `The ${sp.P.body.name} needs a ${PADS[need].name}. Hold {build} at the launch site to upgrade.`
-          : twr < 1.1
+        : padNeeded > state.pad
+          ? `The ${rocketSpecs.parts.body.name} needs a ${PADS[padNeeded].name}. Hold {build} at the launch site to upgrade.`
+          : liftRatio < 1.1
             ? "Too heavy to lift off. Fit a stronger engine or a lighter tank."
             : "";
-    const have = s.owned[slot],
-      first = have.length ? Math.max(...have) : -1;
+    const ownedTiers = state.owned[slot];
     const cards = PARTS[slot]
-      .map((p, i) => {
-        if (!p) return "";
-        const own = have.includes(i),
-          on = s.fit[slot] === i;
+      .map((part, tier) => {
+        if (!part) return "";
+        const isOwned = ownedTiers.includes(tier),
+          isFitted = state.fit[slot] === tier;
         const info =
           slot === "body"
-            ? `Fuel ${p.fuel}, weight ${p.mass}`
+            ? `Fuel ${part.fuel}, weight ${part.mass}`
             : slot === "engine"
-              ? `Thrust ${p.thrust.toLocaleString("en-GB")}, weight ${p.mass}`
+              ? `Thrust ${part.thrust.toLocaleString("en-GB")}, weight ${part.mass}`
               : slot === "boost"
-                ? `Extra thrust ${p.thrust.toLocaleString("en-GB")}, fuel ${p.fuel}`
+                ? `Extra thrust ${part.thrust.toLocaleString("en-GB")}, fuel ${part.fuel}`
                 : slot === "fins"
-                  ? `Steadiness ${Math.round(p.stab * 100)}%, weight ${p.mass}`
-                  : `Weight ${p.mass}${p.guide ? ", shows steering guide" : ""}`;
-        return `<div class="row ${on ? "on" : ""}"><div><em>${TIER_NAMES[i]}</em><h3>${p.name}</h3><p>${p.desc}<br>${info}</p></div>${on ? (slot === "boost" ? `<button data-do="fit:${slot}:-1">Remove</button>` : "<em>Fitted</em>") : own ? `<button data-do="fit:${slot}:${i}">Fit</button>` : `<button data-do="part:${slot}:${i}" ${s.money < p.price ? "disabled" : ""}>${cash(p.price)}</button>`}</div>`;
+                  ? `Steadiness ${Math.round(part.stability * 100)}%, weight ${part.mass}`
+                  : `Weight ${part.mass}${part.guide ? ", shows steering guide" : ""}`;
+        return `<div class="row ${isFitted ? "on" : ""}"><div><em>${TIER_NAMES[tier]}</em><h3>${part.name}</h3><p>${part.desc}<br>${info}</p></div>${isFitted ? (slot === "boost" ? `<button data-do="fit:${slot}:-1">Remove</button>` : "<em>Fitted</em>") : isOwned ? `<button data-do="fit:${slot}:${tier}">Fit</button>` : `<button data-do="part:${slot}:${tier}" ${state.money < part.price ? "disabled" : ""}>${cash(part.price)}</button>`}</div>`;
       })
       .join("");
-    const auto =
+    const autopilotCard =
       slot === "nose"
-        ? `<div class="row ${s.autopilot ? "on" : ""}"><div><em>Gadget</em><h3>${AUTOPILOT.name}</h3><p>${AUTOPILOT.desc}</p></div>${s.autopilot ? "<em>Fitted</em>" : `<button data-do="auto" ${s.money < AUTOPILOT.price ? "disabled" : ""}>${cash(AUTOPILOT.price)}</button>`}</div>`
+        ? `<div class="row ${state.autopilot ? "on" : ""}"><div><em>Gadget</em><h3>${AUTOPILOT.name}</h3><p>${AUTOPILOT.desc}</p></div>${state.autopilot ? "<em>Fitted</em>" : `<button data-do="auto" ${state.money < AUTOPILOT.price ? "disabled" : ""}>${cash(AUTOPILOT.price)}</button>`}</div>`
         : "";
     this.show(
-      `${this.head(atPad ? "Launch pad" : "Rocket Shop")}<div class="tabs">${SLOTS.map((x) => `<button class="${x.id === slot ? "on" : ""} ${s.fit[x.id] < 0 && x.id !== "boost" ? "new" : ""}" data-do="builder:${x.id}">${x.name}</button>`).join("")}</div><main>${slot === "boost" ? '<p style="margin:0">Optional. Boosters add thrust, then you drop them with {drop} when they run dry.</p>' : ""}${cards}${auto}</main>
-      <footer><div class="stats"><div class="${est ? "" : "bad"}">Should reach<b>${est === Infinity ? "Deep space" : est ? "~" + metres(est * 0.92) : "Nowhere"}</b></div><div class="${twr < 1.1 ? "bad" : ""}">Lift<b>${sp.ready ? twr.toFixed(1) + "×" : "None"}</b></div><div class="${sp.stab < 0.6 ? "bad" : ""}">Steadiness<b>${Math.round(sp.stab * 100)}%</b></div></div>${why ? `<p class="need">${why}</p>` : ""}${atPad ? `<button class="go" data-do="launch" ${why ? "disabled" : ""}>Launch</button><button class="soft" data-do="map">Star map</button>` : why ? "" : '<p style="margin:0">Ready to fly. Walk to the launch pad south of town.</p>'}</footer>`,
+      `${this.head(atPad ? "Launch pad" : "Rocket Shop")}<div class="tabs">${SLOTS.map((slotInfo) => `<button class="${slotInfo.id === slot ? "on" : ""} ${state.fit[slotInfo.id] < 0 && slotInfo.id !== "boost" ? "new" : ""}" data-do="builder:${slotInfo.id}">${slotInfo.name}</button>`).join("")}</div><main>${slot === "boost" ? '<p style="margin:0">Optional. Boosters add thrust, then you drop them with {drop} when they run dry.</p>' : ""}${cards}${autopilotCard}</main>
+      <footer><div class="stats"><div class="${reach ? "" : "bad"}">Should reach<b>${reach === Infinity ? "Deep space" : reach ? "~" + metres(reach * 0.92) : "Nowhere"}</b></div><div class="${liftRatio < 1.1 ? "bad" : ""}">Lift<b>${rocketSpecs.ready ? liftRatio.toFixed(1) + "×" : "None"}</b></div><div class="${rocketSpecs.stability < 0.6 ? "bad" : ""}">Steadiness<b>${Math.round(rocketSpecs.stability * 100)}%</b></div></div>${problem ? `<p class="need">${problem}</p>` : ""}${atPad ? `<button class="go" data-do="launch" ${problem ? "disabled" : ""}>Launch</button><button class="soft" data-do="map">Star map</button>` : problem ? "" : '<p style="margin:0">Ready to fly. Walk to the launch pad south of town.</p>'}</footer>`,
       "side",
       "#2f8fd8",
     );
   }
-  part(slot, i) {
-    this.g.buyPart(slot, +i);
-    const nx = SLOTS.find((x) => x.id !== "boost" && this.g.s.fit[x.id] < 0);
-    this.builder(nx ? nx.id : slot);
+  part(slot, tier) {
+    this.game.buyPart(slot, +tier);
+    const nextEmpty = SLOTS.find(
+      (slotInfo) =>
+        slotInfo.id !== "boost" && this.game.state.fit[slotInfo.id] < 0,
+    );
+    this.builder(nextEmpty ? nextEmpty.id : slot);
   }
-  fit(slot, i) {
-    this.g.fitPart(slot, +i);
+  fit(slot, tier) {
+    this.game.fitPart(slot, +tier);
     this.builder(slot);
   }
   auto() {
-    this.g.buyAuto();
+    this.game.buyAuto();
     this.builder("nose");
   }
   launch() {
     this.panel.hidden = true;
     this.kind = null;
-    this.g.launch();
+    this.game.launch();
   }
 
   map() {
@@ -261,8 +276,8 @@ export class UI {
         PLANETS,
       )
         .map(
-          (p) =>
-            `<div><i style="background:${p.soon ? hex(p.color) : "linear-gradient(160deg,#5fcf4a 40%,#2f9be0 41%)"}"></i><h3>${p.name}</h3>${p.soon ? p.blurb + "<br><em>Coming in a later update</em>" : "You are here."}</div>`,
+          (planet) =>
+            `<div><i style="background:${planet.soon ? cssColor(planet.color) : "linear-gradient(160deg,#5fcf4a 40%,#2f9be0 41%)"}"></i><h3>${planet.name}</h3>${planet.soon ? planet.blurb + "<br><em>Coming in a later update</em>" : "You are here."}</div>`,
         )
         .join("")}</div></main>`,
       "mid",
@@ -271,37 +286,37 @@ export class UI {
   }
   help() {
     this.kind = "help";
-    const s = this.g.s;
+    const state = this.game.state;
     this.show(
       `${this.head("Field guide")}<main><dl class="guide">
       <dt>{move}</dt><dd>Walk. Hold {run} to run, {jump} to jump or use a jetpack.</dd><dt>${input.pad ? "{dig}" : "Left mouse"}</dt><dd>Dig. Coloured glints are ore hidden in the ground nearby.</dd><dt>{use}</dt><dd>Talk to Rusty, open the Rocket Shop, or use the launch pad.</dd><dt>{build}</dt><dd>Hold at the launch site to build or upgrade the pad.</dd><dt>{taxi}</dt><dd>Hold to call the Mole Taxi back to town. It keeps 15% of your bag.</dd></dl>
       <h3 style="margin:8px 0 0">What is down there</h3>${Object.values(ITEMS)
-        .filter((i) => i.depth)
+        .filter((item) => item.depth)
         .map(
-          (i) =>
-            `<div class="row"><div><h3><i class="dot" style="background:${hex(i.color)}"></i>${i.name}</h3><p>${i.depth[0] ? `${i.depth[0]} to ${i.depth[1]} m down` : `Surface to ${i.depth[1]} m down`}</p></div><b>${cash(i.price)}</b></div>`,
+          (item) =>
+            `<div class="row"><div><h3><i class="dot" style="background:${cssColor(item.color)}"></i>${item.name}</h3><p>${item.depth[0] ? `${item.depth[0]} to ${item.depth[1]} m down` : `Surface to ${item.depth[1]} m down`}</p></div><b>${cash(item.price)}</b></div>`,
         )
         .join("")}
-      <label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value="${s.vol}"></label><label>Look speed<input id="sens" type="range" min=".3" max="2.5" step=".1" value="${s.sens}"></label><label>Graphics <select id="gfx">${[
+      <label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value="${state.vol}"></label><label>Look speed<input id="sens" type="range" min=".3" max="2.5" step=".1" value="${state.sens}"></label><label>Graphics <select id="gfx">${[
         ["auto", "Automatic"],
         ["sharp", "Sharpest"],
         ["fast", "Fastest"],
       ]
         .map(
-          ([v, t]) =>
-            `<option value="${v}" ${s.gfx === v ? "selected" : ""}>${t}</option>`,
+          ([value, label]) =>
+            `<option value="${value}" ${state.gfx === value ? "selected" : ""}>${label}</option>`,
         )
         .join("")}</select></label></main>`,
       "mid",
       "#2fae9c",
     );
   }
-  results(r) {
+  results(result) {
     this.kind = "results";
     this.show(
-      `<header><h2>${r.title}</h2></header><main class="result"><div>Highest point<strong>${metres(r.max)}</strong>${r.record ? "New record!" : `Your record is ${metres(r.best)}`}</div>${r.rewards.length ? `<ul>${r.rewards.map(([a, b]) => `<li>${a}: ${cash(b)}</li>`).join("")}</ul>` : ""}<p style="margin:0">${r.note}</p></main><footer><button class="go" data-do="close">Back to town</button></footer>`,
+      `<header><h2>${result.title}</h2></header><main class="result"><div>Highest point<strong>${metres(result.highest)}</strong>${result.record ? "New record!" : `Your record is ${metres(result.best)}`}</div>${result.rewards.length ? `<ul>${result.rewards.map(([name, amount]) => `<li>${name}: ${cash(amount)}</li>`).join("")}</ul>` : ""}<p style="margin:0">${result.note}</p></main><footer><button class="go" data-do="close">Back to town</button></footer>`,
       "mid",
-      r.crash ? "#ff5a4d" : "#2fc7b0",
+      result.crash ? "#ff5a4d" : "#2fc7b0",
     );
   }
 }
