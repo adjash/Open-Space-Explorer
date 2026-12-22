@@ -1,40 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Space Explorer</title>
-<meta name="claude:search" content="A cartoon 3D browser game: dig for ore on a small island planet, sell it to a blacksmith, build a launch pad and a rocket that starts as a plastic bottle, and fly it to orbit. Mining sandbox crossed with a rocket builder.">
-<link rel="stylesheet" href="/src/style.css">
-</head>
-<body>
-<canvas id="view"></canvas>
-<div id="hud" hidden>
-  <section id="goal"><small></small><h2></h2><p></p><div class="bar"><i></i></div></section>
-  <div id="money">$0</div>
-  <div id="bag"><span id="bagText"></span><div class="bar"><i></i></div><div id="bagItems"></div></div>
-  <div id="depth"></div>
-  <div id="cross"><i></i></div>
-  <div id="prompt"></div>
-  <div id="jet" class="bar"><i></i></div>
-  <div id="keys"></div>
-  <div id="marks"></div>
-</div>
-<div id="flight" hidden>
-  <div id="alt"><b>0</b><span>metres up</span><em></em></div>
-  <div id="ladder"><i id="me"></i><i id="rec"></i></div>
-  <div id="fuel"><label>Fuel<div class="bar"><i></i></div></label><label id="bf">Boosters<div class="bar"><i></i></div></label></div>
-  <div id="dial"><canvas width="300" height="300"></canvas><p></p></div>
-  <div id="fmsg"></div><div id="fkeys"></div>
-</div>
-<div id="tips"></div><div id="big"></div><div id="fade"></div>
-<div id="panel" hidden></div>
-<div id="title">
-  <h1><span>Open</span><span>Space</span><span>Explorer</span></h1>
-  <p>Dig up ore, sell it, and turn a plastic bottle into a proper rocket.</p>
-  <div id="load" class="bar"><i></i></div>
-  <div id="start" hidden><button id="play" class="go">Play</button><button id="fresh" class="soft" hidden>Start over</button></div>
-</div>
-<script type="module" src="/src/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Space Explorer</title>
+    <meta
+      name="claude:search"
+      content="A cartoon 3D browser game: dig for ore on a small island planet, sell it to a blacksmith, build a launch pad and a rocket that starts as a plastic bottle, and fly it to orbit. Mining sandbox crossed with a rocket builder."
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud" hidden>
+      <section id="goal">
+        <small></small>
+        <h2></h2>
+        <p></p>
+        <div class="bar"><i></i></div>
+      </section>
+      <div id="money">$0</div>
+      <div id="bag">
+        <span id="bagText"></span>
+        <div class="bar"><i></i></div>
+        <div id="bagItems"></div>
+      </div>
+      <div id="depth"></div>
+      <div id="cross"><i></i></div>
+      <div id="prompt"></div>
+      <div id="jet" class="bar"><i></i></div>
+      <div id="keys"></div>
+      <div id="marks"></div>
+    </div>
+    <div id="flight" hidden>
+      <div id="alt"><b>0</b><span>metres up</span><em></em></div>
+      <div id="ladder"><i id="me"></i><i id="rec"></i></div>
+      <div id="fuel">
+        <label
+          >Fuel
+          <div class="bar"><i></i></div></label
+        ><label id="bf"
+          >Boosters
+          <div class="bar"><i></i></div
+        ></label>
+      </div>
+      <div id="dial">
+        <canvas width="300" height="300"></canvas>
+        <p></p>
+      </div>
+      <div id="fmsg"></div>
+      <div id="fkeys"></div>
+    </div>
+    <div id="tips"></div>
+    <div id="big"></div>
+    <div id="fade"></div>
+    <div id="panel" hidden></div>
+    <div id="title">
+      <h1><span>Open</span><span>Space</span><span>Explorer</span></h1>
+      <p>
+        Dig up ore, sell it, and turn a plastic bottle into a proper rocket.
+      </p>
+      <div id="load" class="bar"><i></i></div>
+      <div id="start" hidden>
+        <button id="play" class="go">Play</button
+        ><button id="fresh" class="soft" hidden>Start over</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

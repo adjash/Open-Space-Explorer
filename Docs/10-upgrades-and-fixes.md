@@ -25,11 +25,11 @@ pnpm dev                # run the checks above
 
 `pnpm update --latest` also takes big updates. Do one package at a time: `pnpm add three@latest`.
 
-| Package | Risk | Check |
-| --- | --- | --- |
+| Package | Risk     | Check                        |
+| ------- | -------- | ---------------------------- |
 | `three` | **High** | Everything visual. See below |
-| `vite` | Low | `pnpm dev` and `pnpm build` |
-| Fonts | Very low | Titles and menus |
+| `vite`  | Low      | `pnpm dev` and `pnpm build`  |
+| Fonts   | Very low | Titles and menus             |
 
 **three.js** often changes between versions, even small-looking ones. Read its [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) first. The game swaps pieces of three.js's own graphics code by name: search for `#include <` in `toon.js` and `terrain.js`. If three.js renames a piece, there is **no error**. The effect just disappears. After an update, compare these with the old version:
 
@@ -55,16 +55,16 @@ Always commit `pnpm-lock.yaml`. Never commit `node_modules` or `dist`.
 
 ## Protect saves
 
-| Change | Effect on old saves | What to do |
-| --- | --- | --- |
-| Prices, speeds, text, colours | None | Nothing |
-| New top-level value in `blank()` | None | Nothing, it is filled in |
-| New value **inside** `gear`, `fit`, `owned` or `stats` | Missing, which can break the game | Fill it in inside `read()`, as in [Add an upgrade](03-content-and-balance.md#add-an-upgrade), or use `\|\| 0` |
-| New ore at the end of `ores` | None | Nothing |
-| Reordering ores, or changing `veins`, `depth`, `surface` or `seed` | The wrong ore is marked as mined | New save name |
-| Changing the ground shape | Old holes are in odd places | New save name |
-| Reordering tools, parts or pads | Players own the wrong thing | Only add to the end |
-| Adding a goal in the middle | Progress shifts by one | Add to the end |
+| Change                                                             | Effect on old saves               | What to do                                                                                                    |
+| ------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Prices, speeds, text, colours                                      | None                              | Nothing                                                                                                       |
+| New top-level value in `blank()`                                   | None                              | Nothing, it is filled in                                                                                      |
+| New value **inside** `gear`, `fit`, `owned` or `stats`             | Missing, which can break the game | Fill it in inside `read()`, as in [Add an upgrade](03-content-and-balance.md#add-an-upgrade), or use `\|\| 0` |
+| New ore at the end of `ores`                                       | None                              | Nothing                                                                                                       |
+| Reordering ores, or changing `veins`, `depth`, `surface` or `seed` | The wrong ore is marked as mined  | New save name                                                                                                 |
+| Changing the ground shape                                          | Old holes are in odd places       | New save name                                                                                                 |
+| Reordering tools, parts or pads                                    | Players own the wrong thing       | Only add to the end                                                                                           |
+| Adding a goal in the middle                                        | Progress shifts by one            | Add to the end                                                                                                |
 
 **New save name.** Change `KEY` at the top of `main.js` to `'open-space-explorer-2'`. Everyone starts again, and the old save stays in the browser, unused.
 
@@ -75,7 +75,7 @@ The aim is 60 frames per second, which is 16 ms per frame. On Automatic, the gam
 To see what is being drawn, paste this in the console:
 
 ```js
-game.r.info.render;   // calls and triangles in the last frame
+game.r.info.render; // calls and triangles in the last frame
 ```
 
 Rules that keep it quick:
@@ -92,21 +92,21 @@ To find what is slow, record a few seconds in Chrome's Performance tab.
 
 ## Common problems
 
-| Problem | Likely cause |
-| --- | --- |
-| Blank page | A code error. Open the console (Cmd+Option+J). The first red line names the file |
-| `pnpm: command not found` or a version error | Run `nvm use` first |
-| Loading bar stops | An error in `load()`, often in a new model |
-| Nothing happens after opening a menu | `panelMode()` ran, but no menu was shown |
-| New object is invisible | Not added to the scene, or under the ground. Set its height with `this.t.height(x, z)` |
-| New object can be walked through | It needs [collision](06-world-and-objects.md#collision) |
-| Player is stuck or pushed about | Two colliders overlap, or one covers the spawn point `(0, 9)` |
-| New upgrade shows `NaN` or an error on old saves | Missing value in the save. See [Protect saves](#protect-saves) |
-| `{jump}` shows as plain text | The name is not in `NAMES`, or the text skipped `input.text()` |
-| Everything after a point in a line does nothing | A `//` comment inside a long line switches off the rest of it. Use `/* */` |
-| Ground turned white or black | An error in the graphics code. Look for "Shader Error" in the console |
-| No sound | Click once. Browsers block sound until then |
-| Changes don't appear | Check `pnpm dev` is running in the right folder, then reload with Cmd+Shift+R |
+| Problem                                          | Likely cause                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Blank page                                       | A code error. Open the console (Cmd+Option+J). The first red line names the file       |
+| `pnpm: command not found` or a version error     | Run `nvm use` first                                                                    |
+| Loading bar stops                                | An error in `load()`, often in a new model                                             |
+| Nothing happens after opening a menu             | `panelMode()` ran, but no menu was shown                                               |
+| New object is invisible                          | Not added to the scene, or under the ground. Set its height with `this.t.height(x, z)` |
+| New object can be walked through                 | It needs [collision](06-world-and-objects.md#collision)                                |
+| Player is stuck or pushed about                  | Two colliders overlap, or one covers the spawn point `(0, 9)`                          |
+| New upgrade shows `NaN` or an error on old saves | Missing value in the save. See [Protect saves](#protect-saves)                         |
+| `{jump}` shows as plain text                     | The name is not in `NAMES`, or the text skipped `input.text()`                         |
+| Everything after a point in a line does nothing  | A `//` comment inside a long line switches off the rest of it. Use `/* */`             |
+| Ground turned white or black                     | An error in the graphics code. Look for "Shader Error" in the console                  |
+| No sound                                         | Click once. Browsers block sound until then                                            |
+| Changes don't appear                             | Check `pnpm dev` is running in the right folder, then reload with Cmd+Shift+R          |
 
 **Undo everything since your last commit:** `git restore .` (this cannot be undone). **Find when something broke:** `git log --oneline`, then `git checkout <id>` to try an older version, and `git checkout main` to come back.
 

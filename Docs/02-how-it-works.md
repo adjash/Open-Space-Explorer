@@ -4,21 +4,21 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 ## Files
 
-| File | What is in it |
-| --- | --- |
-| `src/data.js` | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals |
-| `src/main.js` | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop |
-| `src/terrain.js` | `Terrain` (diggable ground) and `Ores` |
-| `src/world.js` | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles) |
-| `src/models.js` | Every 3D model, built in code |
-| `src/toon.js` | Cartoon materials, outlines, shape helpers, small maths helpers |
-| `src/flight.js` | Rocket physics, steering guide, autopilot |
-| `src/ui.js` | Menus, HUD text and messages |
-| `src/gamepad.js` | Xbox controller, and the button names shown on screen |
-| `src/audio.js` | Sounds |
-| `src/style.css` | How menus and HUD look |
-| `index.html` | The empty HUD, menu and title screen elements |
-| `public/sounds/` | Sound files |
+| File             | What is in it                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `src/data.js`    | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals          |
+| `src/main.js`    | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop |
+| `src/terrain.js` | `Terrain` (diggable ground) and `Ores`                                               |
+| `src/world.js`   | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles)              |
+| `src/models.js`  | Every 3D model, built in code                                                        |
+| `src/toon.js`    | Cartoon materials, outlines, shape helpers, small maths helpers                      |
+| `src/flight.js`  | Rocket physics, steering guide, autopilot                                            |
+| `src/ui.js`      | Menus, HUD text and messages                                                         |
+| `src/gamepad.js` | Xbox controller, and the button names shown on screen                                |
+| `src/audio.js`   | Sounds                                                                               |
+| `src/style.css`  | How menus and HUD look                                                               |
+| `index.html`     | The empty HUD, menu and title screen elements                                        |
+| `public/sounds/` | Sound files                                                                          |
 
 ## Start-up
 
@@ -42,28 +42,28 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 `game.mode` says what the player is doing.
 
-| Mode | Meaning | Starts in | Ends in |
-| --- | --- | --- | --- |
-| `title` | Title screen | constructor | `begin()` |
-| `walk` | On foot | `begin()`, `closed()` | `panelMode()`, `launch()` |
-| `panel` | A menu is open | `panelMode()` | `closed()`, `launch()` |
-| `flight` | In the rocket | `launch()` | `land()`, `endFlight()` |
-| `landed` | Short pause after touchdown | `land()` | `endFlight()` |
+| Mode     | Meaning                     | Starts in             | Ends in                   |
+| -------- | --------------------------- | --------------------- | ------------------------- |
+| `title`  | Title screen                | constructor           | `begin()`                 |
+| `walk`   | On foot                     | `begin()`, `closed()` | `panelMode()`, `launch()` |
+| `panel`  | A menu is open              | `panelMode()`         | `closed()`, `launch()`    |
+| `flight` | In the rocket               | `launch()`            | `land()`, `endFlight()`   |
+| `landed` | Short pause after touchdown | `land()`              | `endFlight()`             |
 
 ## The objects on `game`
 
-| Name | What it is |
-| --- | --- |
-| `game.s` | The save: money, bag, gear, rocket, goals, settings |
-| `game.p` | The player: `pos`, `vel`, `yaw`, `pitch`, `ground` |
-| `game.keys` | Keys held down, such as `game.keys.KeyW` |
-| `game.scene`, `game.cam` | The three.js scene and camera |
-| `game.t`, `game.ores` | The ground and the ore |
-| `game.plants`, `game.puffs`, `game.sky` | Scenery, particles, sky |
-| `game.forge`, `game.shop`, `game.pad`, `game.rocket` | Models in the world |
-| `game.ui` | Menus and messages |
-| `game.f` | The current flight, if any |
-| `game.at` | Which place the player can use now: `'forge'`, `'shop'`, `'pad'` or `null` |
+| Name                                                 | What it is                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| `game.s`                                             | The save: money, bag, gear, rocket, goals, settings                        |
+| `game.p`                                             | The player: `pos`, `vel`, `yaw`, `pitch`, `ground`                         |
+| `game.keys`                                          | Keys held down, such as `game.keys.KeyW`                                   |
+| `game.scene`, `game.cam`                             | The three.js scene and camera                                              |
+| `game.t`, `game.ores`                                | The ground and the ore                                                     |
+| `game.plants`, `game.puffs`, `game.sky`              | Scenery, particles, sky                                                    |
+| `game.forge`, `game.shop`, `game.pad`, `game.rocket` | Models in the world                                                        |
+| `game.ui`                                            | Menus and messages                                                         |
+| `game.f`                                             | The current flight, if any                                                 |
+| `game.at`                                            | Which place the player can use now: `'forge'`, `'shop'`, `'pad'` or `null` |
 
 ## Positions and units
 

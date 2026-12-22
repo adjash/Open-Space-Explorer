@@ -6,19 +6,19 @@ Models are made in code from rounded shapes, so they all share one style. A `Kit
 
 ```js
 const k = new Kit();
-k.add(shape, colour, x, y, z, turnX, turnY, turnZ);   // position and turns are optional
+k.add(shape, colour, x, y, z, turnX, turnY, turnZ); // position and turns are optional
 return k.mesh();
 ```
 
-| Shape | Makes |
-| --- | --- |
-| `rbox(width, height, depth, round)` | Rounded box, centred |
-| `ball(radius, stretchX, stretchY, stretchZ)` | Ball or egg, centred |
-| `can(radius, height, topRadius)` | Cylinder or cone shape, standing on y = 0 |
-| `torus(radius, thickness)` | Flat ring |
-| `tube([[x,y,z], ...], radius)` | Bent pipe through points |
-| `lathe([[radius, height], ...])` | Vase shape, spun round the middle |
-| `slab([[x,y], ...], thickness)` | Flat cut-out |
+| Shape                                        | Makes                                     |
+| -------------------------------------------- | ----------------------------------------- |
+| `rbox(width, height, depth, round)`          | Rounded box, centred                      |
+| `ball(radius, stretchX, stretchY, stretchZ)` | Ball or egg, centred                      |
+| `can(radius, height, topRadius)`             | Cylinder or cone shape, standing on y = 0 |
+| `torus(radius, thickness)`                   | Flat ring                                 |
+| `tube([[x,y,z], ...], radius)`               | Bent pipe through points                  |
+| `lathe([[radius, height], ...])`             | Vase shape, spun round the middle         |
+| `slab([[x,y], ...], thickness)`              | Flat cut-out                              |
 
 `person({ shirt, skin, hair, beard, cap, goggles, apron, glove })` makes a character. `sign(text, width, height, background, textColour, size)` makes a sign.
 
@@ -40,7 +40,14 @@ Add before it:
 export function telescope() {
   const k = new Kit();
   k.add(can(1.6, 0.4), WOOD).add(can(0.12, 1.2), DARK, 0, 0.4, 0);
-  k.add(can(0.2, 1.5, 0.28), BLUE, 0, 1.5, 0.5, -1.1).add(torus(0.29, 0.05), YEL, 0, 2.18, -0.84, -1.1);
+  k.add(can(0.2, 1.5, 0.28), BLUE, 0, 1.5, 0.5, -1.1).add(
+    torus(0.29, 0.05),
+    YEL,
+    0,
+    2.18,
+    -0.84,
+    -1.1,
+  );
   return k.mesh();
 }
 ```
@@ -66,13 +73,17 @@ this.scene.add(this.forge, this.shop);
 Add after it:
 
 ```js
-this.scope = M.telescope(); this.scope.position.copy(SITES.scope); this.scene.add(this.scope);
+this.scope = M.telescope();
+this.scope.position.copy(SITES.scope);
+this.scene.add(this.scope);
 ```
 
 For something with no name or menu, skip `SITES` and work out the height yourself:
 
 ```js
-const m = M.telescope(); m.position.set(20, this.t.height(20, -5), -5); this.scene.add(m);
+const m = M.telescope();
+m.position.set(20, this.t.height(20, -5), -5);
+this.scene.add(m);
 ```
 
 Useful calls: `m.rotation.y = 1`, `m.scale.setScalar(2)`, `this.scene.remove(m)`.
@@ -89,11 +100,11 @@ if (this.scope) this.scope.rotation.y += dt * 0.2;
 
 There is no physics engine. A model is **not** solid until you add it to `collide()` in `src/main.js`. The ground is always solid. Pick the simplest shape that fits:
 
-| Object | Use | Existing example |
-| --- | --- | --- |
-| Post, tree, barrel, statue | Round | The rocket |
-| Building, crate, wall | Box | Forge and Rocket Shop |
-| Deck, step, roof you can stand on | Platform | Launch pad |
+| Object                            | Use      | Existing example      |
+| --------------------------------- | -------- | --------------------- |
+| Post, tree, barrel, statue        | Round    | The rocket            |
+| Building, crate, wall             | Box      | Forge and Rocket Shop |
+| Deck, step, roof you can stand on | Platform | Launch pad            |
 
 ### Round
 
@@ -135,7 +146,14 @@ push(SITES.scope.x, SITES.scope.z, 0.5);
 Add after it:
 
 ```js
-for (const [s, r, h] of [[SITES.scope, 1.6, 0.4]]) { const y = s.y + h - 0.02; if (Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < r && p.pos.y < y) { p.pos.y = Math.min(y, p.pos.y + 0.15); p.vel.y = Math.max(0, p.vel.y); p.ground = true; } }
+for (const [s, r, h] of [[SITES.scope, 1.6, 0.4]]) {
+  const y = s.y + h - 0.02;
+  if (Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < r && p.pos.y < y) {
+    p.pos.y = Math.min(y, p.pos.y + 0.15);
+    p.vel.y = Math.max(0, p.vel.y);
+    p.ground = true;
+  }
+}
 ```
 
 Each entry is the place, the radius and the height of the top. Use it for low things up to about 1 m. It lifts anyone inside the circle, so it does not work for a roof with space underneath.
@@ -153,7 +171,12 @@ for (const c of this.crates) push(c.position.x, c.position.z, 0.9);
 For a pickup or a trigger, compare distances in `walk()`:
 
 ```js
-if (p.pos.distanceTo(coin.position) < 1.2) { this.scene.remove(coin); this.earn(10); this.ui.hud(); audio.play('pop'); }
+if (p.pos.distanceTo(coin.position) < 1.2) {
+  this.scene.remove(coin);
+  this.earn(10);
+  this.ui.hud();
+  audio.play("pop");
+}
 ```
 
 Remove the coin from your own list as well, or it pays out every frame.
@@ -169,13 +192,13 @@ This shows a prompt near the telescope and opens the star map.
 1. Notice the player. In `src/main.js`, find:
 
 ```js
-near(SITES.pad, 7.6) ? 'pad' : null;
+near(SITES.pad, 7.6) ? "pad" : null;
 ```
 
 Replace with:
 
 ```js
-near(SITES.pad, 7.6) ? 'pad' : near(SITES.scope, 3) ? 'scope' : null;
+near(SITES.pad, 7.6) ? "pad" : near(SITES.scope, 3) ? "scope" : null;
 ```
 
 2. The prompt. In `src/main.js`, find:
@@ -199,7 +222,10 @@ openAt() { this.panelMode();
 Add after it:
 
 ```js
-if (this.at === 'scope') { this.ui.map(); return; }
+if (this.at === "scope") {
+  this.ui.map();
+  return;
+}
 ```
 
 To open your own menu instead, see [Add a menu](07-scenes-and-planets.md#add-a-menu).
@@ -229,27 +255,47 @@ Add after it:
 2. Where it grows. In `src/world.js`, find:
 
 ```js
-    put('tuft', 5200, (x, z, h) => h > 2.3 && h < 13.5, 0.8, 1.7, false, 0.9, 0, 42);
+put(
+  "tuft",
+  5200,
+  (x, z, h) => h > 2.3 && h < 13.5,
+  0.8,
+  1.7,
+  false,
+  0.9,
+  0,
+  42,
+);
 ```
 
 Add after it:
 
 ```js
-    put('mushroom', 120, (x, z, h) => h > 2.6 && h < 13 && forest(x, z) > 0.02, 0.7, 1.4, true, 0.6, 16, 90);
+put(
+  "mushroom",
+  120,
+  (x, z, h) => h > 2.6 && h < 13 && forest(x, z) > 0.02,
+  0.7,
+  1.4,
+  true,
+  0.6,
+  16,
+  90,
+);
 ```
 
 The values are:
 
-| Value | Meaning |
-| --- | --- |
-| `'mushroom'` | Name in `scenery` |
-| `120` | How many |
-| `(x, z, h) => ...` | Return true where it may grow. `h` is ground height |
-| `0.7, 1.4` | Smallest and largest size |
-| `true` | Draw an outline |
-| `0.6` | How much it leans with the slope, 0 to 1 |
-| `16` | Beyond this distance, use the simple version. 0 means one version only |
-| `90` | Beyond this distance, don't draw it |
+| Value              | Meaning                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| `'mushroom'`       | Name in `scenery`                                                      |
+| `120`              | How many                                                               |
+| `(x, z, h) => ...` | Return true where it may grow. `h` is ground height                    |
+| `0.7, 1.4`         | Smallest and largest size                                              |
+| `true`             | Draw an outline                                                        |
+| `0.6`              | How much it leans with the slope, 0 to 1                               |
+| `16`               | Beyond this distance, use the simple version. 0 means one version only |
+| `90`               | Beyond this distance, don't draw it                                    |
 
 Add new plants after the existing ones, so the others stay where they are. Only trees, pines and palms are solid. To make another plant solid, add its name to the list in `solid()`. To let the player chop it down, add it to the list in `chop()`.
 
@@ -257,16 +303,16 @@ Add new plants after the existing ones, so the others stay where they are. Only 
 
 In `src/terrain.js`:
 
-| To change | Edit |
-| --- | --- |
-| A different island | `seed` in `PLANETS.home` in `data.js` |
-| Island size | `edge = 76` in `buildHeights()`. Stay under about 85 so it fits the map |
-| Hills and mountains | `* 9` in `let h =`, and `13` in `h += mt *` |
-| Flat areas | `const flat =` |
-| Where paths go | `const d = Math.min(seg(` |
-| Caves | The block marked `// caves` in `buildDensity()`. Raise `0.19` for wider caves |
-| Where buildings stand | `SITES` |
-| Where digging is blocked | `isProtected()` and `canDig()` |
+| To change                | Edit                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| A different island       | `seed` in `PLANETS.home` in `data.js`                                         |
+| Island size              | `edge = 76` in `buildHeights()`. Stay under about 85 so it fits the map       |
+| Hills and mountains      | `* 9` in `let h =`, and `13` in `h += mt *`                                   |
+| Flat areas               | `const flat =`                                                                |
+| Where paths go           | `const d = Math.min(seg(`                                                     |
+| Caves                    | The block marked `// caves` in `buildDensity()`. Raise `0.19` for wider caves |
+| Where buildings stand    | `SITES`                                                                       |
+| Where digging is blocked | `isProtected()` and `canDig()`                                                |
 
 If you move a building far, also move its flat area, path and protected area. All of these except `isProtected()` and `canDig()` change the ground, so start a new save to test them.
 

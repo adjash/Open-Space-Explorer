@@ -4,22 +4,22 @@ Everything here is in `src/data.js` unless it says otherwise.
 
 ## Quick changes
 
-| To change | Edit |
-| --- | --- |
-| What an ore sells for | `price` in `ITEMS` |
-| How many hits an ore takes | `hp` in `ITEMS` (each hit removes the tool's `dmg`) |
-| How deep an ore is, in metres | `depth: [from, to]` in `ITEMS` |
-| How common an ore is | `veins` in `ITEMS` |
-| How much ore sits on the surface | `surface` in `ITEMS` (`0.2` is 20% of veins) |
-| Hole size, digging speed | `radius`, `rate` in `TOOLS` (`rate` is seconds per swing, so lower is faster) |
-| What a tool can dig | `power` in `TOOLS`, compared with `power` in the planet's `layers` |
-| Bag size | `size` in `BAGS`, and the number in its `desc` |
-| Jetpack flying time, in seconds | `fuel` in `JETS` |
-| Lamp brightness and reach | `power`, `range` in `LAMPS` |
-| How far away ore glints | `range` in `SCANNERS` |
-| Launch pad prices | `price` in `PADS`, and the price in the matching goal |
-| Prizes for height | `MILESTONES`, as `[metres, money]` |
-| Prize for the first orbit | `ORBIT_REWARD` |
+| To change                        | Edit                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| What an ore sells for            | `price` in `ITEMS`                                                            |
+| How many hits an ore takes       | `hp` in `ITEMS` (each hit removes the tool's `dmg`)                           |
+| How deep an ore is, in metres    | `depth: [from, to]` in `ITEMS`                                                |
+| How common an ore is             | `veins` in `ITEMS`                                                            |
+| How much ore sits on the surface | `surface` in `ITEMS` (`0.2` is 20% of veins)                                  |
+| Hole size, digging speed         | `radius`, `rate` in `TOOLS` (`rate` is seconds per swing, so lower is faster) |
+| What a tool can dig              | `power` in `TOOLS`, compared with `power` in the planet's `layers`            |
+| Bag size                         | `size` in `BAGS`, and the number in its `desc`                                |
+| Jetpack flying time, in seconds  | `fuel` in `JETS`                                                              |
+| Lamp brightness and reach        | `power`, `range` in `LAMPS`                                                   |
+| How far away ore glints          | `range` in `SCANNERS`                                                         |
+| Launch pad prices                | `price` in `PADS`, and the price in the matching goal                         |
+| Prizes for height                | `MILESTONES`, as `[metres, money]`                                            |
+| Prize for the first orbit        | `ORBIT_REWARD`                                                                |
 
 `depth`, `veins` and `surface` move ore around, so they affect old saves. See [Protect saves](10-upgrades-and-fixes.md#protect-saves).
 
@@ -27,12 +27,12 @@ Some prices also appear in goal text and in `ui.once(...)` messages in `main.js`
 
 Other numbers live in `main.js`:
 
-| To change | Find |
-| --- | --- |
-| Pieces of ore per lump (2 to 4) | `const c = 2 + (Math.random() * 2.4 \| 0)` |
-| Digging reach, in metres | `const reach = 4.6` |
-| Mole Taxi fee (15%) | `* 0.15` in `taxi()`, and the text in `help()` in `ui.js` |
-| Starting money and gear | `blank()` |
+| To change                       | Find                                                      |
+| ------------------------------- | --------------------------------------------------------- |
+| Pieces of ore per lump (2 to 4) | `const c = 2 + (Math.random() * 2.4 \| 0)`                |
+| Digging reach, in metres        | `const reach = 4.6`                                       |
+| Mole Taxi fee (15%)             | `* 0.15` in `taxi()`, and the text in `help()` in `ui.js` |
+| Starting money and gear         | `blank()`                                                 |
 
 ## Add an ore
 
@@ -85,13 +85,18 @@ Add after it:
 2. In `src/models.js`, find:
 
 ```js
-  g.add(k.mesh(inkMat(1.6)));
+g.add(k.mesh(inkMat(1.6)));
 ```
 
 Add before it:
 
 ```js
-  if (id === 'plasma') { k.add(rbox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0).add(ball(0.07), 0x6ff5ff, 0, 0.18, -0.3).add(rbox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1); glove(0, 0.02, 0.13); }
+if (id === "plasma") {
+  k.add(rbox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0)
+    .add(ball(0.07), 0x6ff5ff, 0, 0.18, -0.3)
+    .add(rbox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1);
+  glove(0, 0.02, 0.13);
+}
 ```
 
 Tools are bought in list order. The third tool onwards counts as powered: it hums and shakes instead of swinging (`const fast` in `main.js`).
@@ -103,17 +108,35 @@ Example: boots that make you faster. This is the pattern for any new kind of upg
 1. The levels. In `src/data.js`, find:
 
 ```js
-export const GEAR = { tool: TOOLS, bag: BAGS, jet: JETS, lamp: LAMPS, scanner: SCANNERS };
+export const GEAR = {
+  tool: TOOLS,
+  bag: BAGS,
+  jet: JETS,
+  lamp: LAMPS,
+  scanner: SCANNERS,
+};
 ```
 
 Replace with:
 
 ```js
 export const BOOTS = [
-  { name: 'Old Trainers', price: 0, speed: 1 },
-  { name: 'Spring Boots', price: 250, speed: 1.25, desc: 'Walk and run 25% faster.' },
+  { name: "Old Trainers", price: 0, speed: 1 },
+  {
+    name: "Spring Boots",
+    price: 250,
+    speed: 1.25,
+    desc: "Walk and run 25% faster.",
+  },
 ];
-export const GEAR = { tool: TOOLS, bag: BAGS, jet: JETS, lamp: LAMPS, scanner: SCANNERS, boots: BOOTS };
+export const GEAR = {
+  tool: TOOLS,
+  bag: BAGS,
+  jet: JETS,
+  lamp: LAMPS,
+  scanner: SCANNERS,
+  boots: BOOTS,
+};
 ```
 
 The first level is what the player starts with. Every later level needs a `desc`.
@@ -182,13 +205,13 @@ Add after it:
   { id: 'rich', title: 'Save up $50,000', tip: 'Star crystals sell best. Fill a big bag with them.', at: 'forge', done: s => s.money >= 50000, cash: 50000 },
 ```
 
-| Field | Meaning |
-| --- | --- |
+| Field          | Meaning                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `title`, `tip` | The text. `{dig}`, `{use}` and others turn into the right key or button. The full list is `NAMES` in `gamepad.js` |
-| `done` | Gets the save `s`. Return true when finished |
-| `prog` | Optional progress bar: `[now, target]` or `[now, target, 'm']` |
-| `cash` | Optional. Shows savings, and points at ore until the player has enough |
-| `at` | Where the yellow marker points: `ore`, `iron`, `forge`, `shop` or `pad` |
+| `done`         | Gets the save `s`. Return true when finished                                                                      |
+| `prog`         | Optional progress bar: `[now, target]` or `[now, target, 'm']`                                                    |
+| `cash`         | Optional. Shows savings, and points at ore until the player has enough                                            |
+| `at`           | Where the yellow marker points: `ore`, `iron`, `forge`, `shop` or `pad`                                           |
 
 Useful values for `done`: `s.money`, `s.best` (highest flight in metres), `s.orbits`, `s.pad`, `s.gear.tool`, `s.fit.engine`, `s.stats.mined`, `s.stats.sold`, `s.stats.launches`, `s.stats.by.iron`.
 

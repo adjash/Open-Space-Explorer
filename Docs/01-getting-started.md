@@ -28,22 +28,30 @@ While `pnpm dev` is running, the whole game is available as `game` in the browse
 
 ```js
 // Money
-game.s.money = 99999; game.ui.hud();
+game.s.money = 99999;
+game.ui.hud();
 
 // Best tool, bag, jetpack, lamp and ore finder
-game.s.gear = { tool: 3, bag: 3, jet: 2, lamp: 1, scanner: 1 }; game.setTool(); game.ui.hud();
+game.s.gear = { tool: 3, bag: 3, jet: 2, lamp: 1, scanner: 1 };
+game.setTool();
+game.ui.hud();
 
 // Best launch pad, and every rocket part owned and fitted
-game.s.pad = 3; game.setPad();
-for (const k of ['nose', 'body', 'engine', 'fins']) game.s.owned[k] = [0, 1, 2, 3, 4];
-game.s.owned.boost = [2, 3, 4]; game.s.autopilot = true;
-game.s.fit = { nose: 4, body: 4, engine: 4, fins: 4, boost: 4 }; game.setRocket();
+game.s.pad = 3;
+game.setPad();
+for (const k of ["nose", "body", "engine", "fins"])
+  game.s.owned[k] = [0, 1, 2, 3, 4];
+game.s.owned.boost = [2, 3, 4];
+game.s.autopilot = true;
+game.s.fit = { nose: 4, body: 4, engine: 4, fins: 4, boost: 4 };
+game.setRocket();
 
 // Teleport: x, height, z
 game.p.pos.set(3, 7, 24);
 
 // Jump to a goal. The first goal is 0
-game.s.goal = 5; game.ui.goal();
+game.s.goal = 5;
+game.ui.goal();
 
 // Where am I?
 game.p.pos;
@@ -52,13 +60,14 @@ game.p.pos;
 These change your real save. Back it up first:
 
 ```js
-copy(localStorage.getItem('open-space-explorer-1'));   // copies the save. Paste it into a text file
+copy(localStorage.getItem("open-space-explorer-1")); // copies the save. Paste it into a text file
 ```
 
 To restore it, go to the title screen (reload and do not press Play), then run this with your saved text between the backticks:
 
 ```js
-localStorage.setItem('open-space-explorer-1', `PASTE HERE`); location.reload();
+localStorage.setItem("open-space-explorer-1", `PASTE HERE`);
+location.reload();
 ```
 
 For a clean save without losing yours, open the game in a private window.
@@ -76,11 +85,11 @@ git commit -m "Say what changed"
 git push -u origin my-change         # then open a pull request on GitHub
 ```
 
-| To | Run |
-| --- | --- |
-| See what you changed | `git diff` |
+| To                             | Run                       |
+| ------------------------------ | ------------------------- |
+| See what you changed           | `git diff`                |
 | Throw away changes to one file | `git restore src/main.js` |
-| Go back to main | `git checkout main` |
+| Go back to main                | `git checkout main`       |
 
 `git restore` cannot be undone.
 
