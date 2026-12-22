@@ -59,6 +59,10 @@ Browsers only allow sound after a click or key press, so click once if the game 
 
 The game lowers its drawing resolution by itself when frames take too long. To choose yourself, open the field guide and set Graphics to Sharpest or Fastest.
 
+## Change the game
+
+The [Docs](Docs/README.md) folder explains how to change colours, movement, objects, collision, scenes, rockets and more, with worked examples.
+
 ## Where things are
 
 ```

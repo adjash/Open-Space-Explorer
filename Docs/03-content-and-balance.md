@@ -1,0 +1,209 @@
+# 3. Content and balance
+
+Everything here is in `src/data.js` unless it says otherwise.
+
+## Quick changes
+
+| To change | Edit |
+| --- | --- |
+| What an ore sells for | `price` in `ITEMS` |
+| How many hits an ore takes | `hp` in `ITEMS` (each hit removes the tool's `dmg`) |
+| How deep an ore is, in metres | `depth: [from, to]` in `ITEMS` |
+| How common an ore is | `veins` in `ITEMS` |
+| How much ore sits on the surface | `surface` in `ITEMS` (`0.2` is 20% of veins) |
+| Hole size, digging speed | `radius`, `rate` in `TOOLS` (`rate` is seconds per swing, so lower is faster) |
+| What a tool can dig | `power` in `TOOLS`, compared with `power` in the planet's `layers` |
+| Bag size | `size` in `BAGS`, and the number in its `desc` |
+| Jetpack flying time, in seconds | `fuel` in `JETS` |
+| Lamp brightness and reach | `power`, `range` in `LAMPS` |
+| How far away ore glints | `range` in `SCANNERS` |
+| Launch pad prices | `price` in `PADS`, and the price in the matching goal |
+| Prizes for height | `MILESTONES`, as `[metres, money]` |
+| Prize for the first orbit | `ORBIT_REWARD` |
+
+`depth`, `veins` and `surface` move ore around, so they affect old saves. See [Protect saves](10-upgrades-and-fixes.md#protect-saves).
+
+Some prices also appear in goal text and in `ui.once(...)` messages in `main.js`. After a price change, search the project for the old number.
+
+Other numbers live in `main.js`:
+
+| To change | Find |
+| --- | --- |
+| Pieces of ore per lump (2 to 4) | `const c = 2 + (Math.random() * 2.4 \| 0)` |
+| Digging reach, in metres | `const reach = 4.6` |
+| Mole Taxi fee (15%) | `* 0.15` in `taxi()`, and the text in `help()` in `ui.js` |
+| Starting money and gear | `blank()` |
+
+## Add an ore
+
+Example: ruby.
+
+1. In `src/data.js`, find:
+
+```js
+  crystal: { name: 'Star crystal', price: 260, color: 0xff6fd0, hp: 12, depth: [37, 54], veins: 160 },
+```
+
+Add after it:
+
+```js
+  ruby: { name: 'Ruby', price: 400, color: 0xe0284a, hp: 14, depth: [40, 54], veins: 90 },
+```
+
+2. In `src/data.js`, find:
+
+```js
+'titanium', 'crystal'],
+```
+
+Replace with:
+
+```js
+'titanium', 'crystal', 'ruby'],
+```
+
+Always add new ores to the **end** of the `ores` list, so old saves still know which ore was mined.
+
+Prices, the bag, the field guide and glints all pick it up. It gets the standard nugget shape. For a special shape, add a case to `oreGeo()` in `src/terrain.js`, as `crystal` does.
+
+## Add a digging tool
+
+A tool needs an entry in `TOOLS` and a model with the same `id`. Without the model, the game stops when you buy it.
+
+1. In `src/data.js`, find:
+
+```js
+desc: 'Melts glowcore for titanium and star crystals.' },
+```
+
+Add after it:
+
+```js
+  { id: 'plasma', name: 'Plasma Cutter', price: 12000, power: 4, radius: 2.4, rate: 0.12, dmg: 6, desc: 'Cuts a tunnel you could drive through.' },
+```
+
+2. In `src/models.js`, find:
+
+```js
+  g.add(k.mesh(inkMat(1.6)));
+```
+
+Add before it:
+
+```js
+  if (id === 'plasma') { k.add(rbox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0).add(ball(0.07), 0x6ff5ff, 0, 0.18, -0.3).add(rbox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1); glove(0, 0.02, 0.13); }
+```
+
+Tools are bought in list order. The third tool onwards counts as powered: it hums and shakes instead of swinging (`const fast` in `main.js`).
+
+## Add an upgrade
+
+Example: boots that make you faster. This is the pattern for any new kind of upgrade.
+
+1. The levels. In `src/data.js`, find:
+
+```js
+export const GEAR = { tool: TOOLS, bag: BAGS, jet: JETS, lamp: LAMPS, scanner: SCANNERS };
+```
+
+Replace with:
+
+```js
+export const BOOTS = [
+  { name: 'Old Trainers', price: 0, speed: 1 },
+  { name: 'Spring Boots', price: 250, speed: 1.25, desc: 'Walk and run 25% faster.' },
+];
+export const GEAR = { tool: TOOLS, bag: BAGS, jet: JETS, lamp: LAMPS, scanner: SCANNERS, boots: BOOTS };
+```
+
+The first level is what the player starts with. Every later level needs a `desc`.
+
+2. The starting level. In `src/main.js`, find:
+
+```js
+lamp: 0, scanner: 0 }
+```
+
+Replace with:
+
+```js
+lamp: 0, scanner: 0, boots: 0 }
+```
+
+3. Old saves. They have no `boots`, so fill in missing gear when loading. In `src/main.js`, find:
+
+```js
+return s ? { ...blank(), ...s } : null;
+```
+
+Replace with:
+
+```js
+return s ? { ...blank(), ...s, gear: { ...blank().gear, ...s.gear } } : null;
+```
+
+4. Its label at the Forge. In `src/ui.js`, find:
+
+```js
+scanner: 'Ore finder' }
+```
+
+Replace with:
+
+```js
+scanner: 'Ore finder', boots: 'Boots' }
+```
+
+5. What it does. In `src/main.js`, find:
+
+```js
+sp = run ? 8.6 : 5.4,
+```
+
+Replace with:
+
+```js
+sp = (run ? 8.6 : 5.4) * GEAR.boots[this.s.gear.boots].speed,
+```
+
+The Forge shows and sells it without any more code.
+
+## Add a goal
+
+Goals are the list in the top left, played in order. Add to the end of `GOALS`. In `src/data.js`, find:
+
+```js
+or buy the Autopilot.', at: 'pad', done: s => s.orbits > 0 },
+```
+
+Add after it:
+
+```js
+  { id: 'rich', title: 'Save up $50,000', tip: 'Star crystals sell best. Fill a big bag with them.', at: 'forge', done: s => s.money >= 50000, cash: 50000 },
+```
+
+| Field | Meaning |
+| --- | --- |
+| `title`, `tip` | The text. `{dig}`, `{use}` and others turn into the right key or button. The full list is `NAMES` in `gamepad.js` |
+| `done` | Gets the save `s`. Return true when finished |
+| `prog` | Optional progress bar: `[now, target]` or `[now, target, 'm']` |
+| `cash` | Optional. Shows savings, and points at ore until the player has enough |
+| `at` | Where the yellow marker points: `ore`, `iron`, `forge`, `shop` or `pad` |
+
+Useful values for `done`: `s.money`, `s.best` (highest flight in metres), `s.orbits`, `s.pad`, `s.gear.tool`, `s.fit.engine`, `s.stats.mined`, `s.stats.sold`, `s.stats.launches`, `s.stats.by.iron`.
+
+The save remembers the goal's **position** in the list. If you insert or remove a goal in the middle, players in the middle of a game shift by one.
+
+To track something new, add it to `stats` in `blank()` and count it where it happens. Write the goal as `(s.stats.trees || 0) >= 5`, because old saves will not have it.
+
+## Ground layers
+
+`layers` in `PLANETS.home` sets each layer's `name`, `color`, the `power` needed to dig it, and the depth it ends at (`to`).
+
+Changing `color`, `name` or `power` is a one-line change. If you change `to`, also change the painted bands in `src/terrain.js`, or the colours will not match what you can dig:
+
+- `smoothstep(4.96, 5.04, dd)`, `smoothstep(17.96, 18.04, dd)` and `smoothstep(31.96, 32.04, dd)` are the borders at 5, 18 and 32 m.
+- The line starting `float ln =` draws the dark line on each border.
+- `step(5., dd)`, `step(18., dd)` and `step(32., dd)` change the pebbles and glow.
+
+The drawing code expects exactly four layers.
