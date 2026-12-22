@@ -4,47 +4,46 @@ Part numbers are in `PARTS` in `src/data.js`. Physics is in `src/flight.js`. Lau
 
 ## Part numbers
 
-| Number        | On               | Effect                                                       |
-| ------------- | ---------------- | ------------------------------------------------------------ |
-| `mass`        | All              | Weight. Lower flies higher                                   |
-| `drag`        | Nose             | Air resistance. Lower is better                              |
-| `guide: true` | Nose             | Shows the yellow star on the dial                            |
-| `fuel`        | Tank, boosters   | How long it burns. Also adds weight                          |
-| `pad`         | Tank             | Launch pad level it needs                                    |
-| `thrust`      | Engine, boosters | Push                                                         |
-| `ve`          | Engine, boosters | Fuel efficiency. Higher burns fuel more slowly               |
-| `flame`       | Engine           | Not used. Flame colours are set in `rocket()` in `models.js` |
-| `stab`        | Fins             | Steadiness from 0 to 1. Lower wobbles more                   |
+| Number         | On               | Effect                                                       |
+| -------------- | ---------------- | ------------------------------------------------------------ |
+| `mass`         | All              | Weight. Lower flies higher                                   |
+| `drag`         | Nose             | Air resistance. Lower is better                              |
+| `guide: true`  | Nose             | Shows the yellow star on the dial                            |
+| `fuel`         | Tank, boosters   | How long it burns. Also adds weight                          |
+| `pad`          | Tank             | Launch pad level it needs                                    |
+| `thrust`       | Engine, boosters | Push                                                         |
+| `exhaustSpeed` | Engine, boosters | Fuel efficiency. Higher burns fuel more slowly               |
+| `flame`        | Engine           | Not used. Flame colours are set in `rocket()` in `models.js` |
+| `stability`    | Fins             | Steadiness from 0 to 1. Lower wobbles more                   |
 
-Burn time in seconds is `fuel × ve ÷ thrust`. Lift is `thrust ÷ (total mass × gravity)`. Below 1.1 the shop refuses to launch.
+Burn time in seconds is `fuel × exhaustSpeed ÷ thrust`. Lift is `thrust ÷ (total mass × gravity)`. Below 1.1 the shop refuses to launch.
 
 The Rocket Shop's "Should reach" number comes from a simulated flight (`estimate()` in `flight.js`), so you can test a change by opening the shop. To check many rockets, paste this in the browser console:
 
 ```js
 const { estimate } = await import("/src/flight.js");
-for (let t = 0; t < 5; t++)
-  console.log(
-    t,
-    estimate(game.planet, { nose: t, body: t, engine: t, fins: t, boost: -1 }),
-  );
+for (let tier = 0; tier < 5; tier++) {
+  const parts = { nose: tier, body: tier, engine: tier, fins: tier, boost: -1 };
+  console.log(tier, estimate(game.planet, parts));
+}
 ```
 
 `Infinity` means it escapes the planet. Keep each tier inside the height goals in `GOALS`: Kitchen passes 500 m, Scrapyard with boosters passes 2,000 m, Steel with boosters passes 5,000 m.
 
 ## Physics numbers
 
-| To change                                | Where                                                                             |
-| ---------------------------------------- | --------------------------------------------------------------------------------- |
-| Gravity, planet size, where space starts | `gravity`, `radius`, `spaceAt` in `PLANETS`                                       |
-| How quickly air thins out                | `airScale` in `PLANETS`                                                           |
-| Steering strength                        | `addScaledVector(steer, 2.4)` in `step()`                                         |
-| Wobble                                   | `wob * 0.75` and `wob * 1.1` in `step()`                                          |
-| How quickly turning settles              | `2 + s.stab * 1.2` in `step()`                                                    |
-| Crash speed                              | `v > 16` in `land()` in `main.js`                                                 |
-| When the parachute opens                 | The line with `f.chute = true` in `flying()` in `main.js`                         |
-| Speed-up key (4×)                        | `const warp = k.KeyT ? 4 : 1` in `main.js`                                        |
-| Countdown                                | `this.count = 3.2` in `launch()`                                                  |
-| Rocket size                              | `BODY` in `models.js`, and `RAD` in `flight.js` for drag. Keep the radii the same |
+| To change                                | Where                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Gravity, planet size, where space starts | `gravity`, `radius`, `spaceAt` in `PLANETS`                                                     |
+| How quickly air thins out                | `airScale` in `PLANETS`                                                                         |
+| Steering strength                        | `addScaledVector(steer, 2.4)` in `step()`                                                       |
+| Wobble                                   | `wobble * 0.75` and `wobble * 1.1` in `step()`                                                  |
+| How quickly turning settles              | `2 + specs.stability * 1.2` in `step()`                                                         |
+| Crash speed                              | `speed > 16` in `land()` in `main.js`                                                           |
+| When the parachute opens                 | The line with `flight.chute = true` in `flying()` in `main.js`                                  |
+| Speed-up key (4×)                        | `const timeSpeed = keys.KeyT ? 4 : 1` in `main.js`                                              |
+| Countdown                                | `this.count = 3.2` in `launch()`                                                                |
+| Rocket size                              | `BODY_SIZES` in `models.js`, and `TANK_RADIUS` in `flight.js` for drag. Keep the radii the same |
 
 If you change `spaceAt`, also change the `5000` values in `main.js`, `MILESTONES`, the goals and the sky (see [Make it feel different](07-scenes-and-planets.md#stage-2-make-it-feel-different)).
 
@@ -63,29 +62,29 @@ The yellow star shows the same directions that the autopilot follows. If you cha
 
 Rocket models are in `rocket(fit)` in `src/models.js`. Look for:
 
-| Part     | Code                                     |
-| -------- | ---------------------------------------- |
-| Tanks    | `if (t === 0)` to `if (t === 4)`         |
-| Noses    | `if (n === 0)` to `if (n === 4)`         |
-| Engines  | `if (e === 0)` to `if (e === 4)`         |
-| Fins     | `finShape()`                             |
-| Boosters | `if (b === 2)` to `if (b === 4)`         |
-| Flames   | `FL`, as `[middle, core, outer]` colours |
+| Part     | Code                                                 |
+| -------- | ---------------------------------------------------- |
+| Tanks    | `if (tier === 0)` to `if (tier === 4)`               |
+| Noses    | `if (nose === 0)` to `if (nose === 4)`               |
+| Engines  | `if (engine === 0)` to `if (engine === 4)`           |
+| Fins     | `finShape()`                                         |
+| Boosters | `if (boosterTier === 2)` to `if (boosterTier === 4)` |
+| Flames   | `FLAME_COLORS`, as `[middle, core, outer]` colours   |
 
 ## Add a sixth tier
 
 Each tier is a position in several lists. All of these need a sixth value, or the new part will be missing or broken:
 
-| File        | What                                                                                                                                                                                                                          |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data.js`   | A sixth entry in `nose`, `body`, `engine`, `fins` and `boost` in `PARTS`                                                                                                                                                      |
-| `data.js`   | A sixth name in `TIER_NAMES`                                                                                                                                                                                                  |
-| `flight.js` | `RAD`                                                                                                                                                                                                                         |
-| `models.js` | `BODY` and `FINH`                                                                                                                                                                                                             |
-| `models.js` | In `finShape()`: the lists after `w = r *` and `const c =`                                                                                                                                                                    |
-| `models.js` | In `rocket()`: the list after `legs =`, the flame kind `[0, 1, 1, 2, 3][e]`, the flame height `[0.15, 0.3, 0.62, 1.15, 1.4][e]`, the flame size `[0.3, 0.7, 0.62, 0.75][e]` and the booster size `[0, 0, 0.4, 0.42, 0.46][b]` |
-| `models.js` | Shapes for tank `t === 5`, nose `n === 5`, engine `e === 5` and booster `b === 5`                                                                                                                                             |
-| `main.js`   | The flame length list `[0.5, 0.8, 1, 1.25, 1.5]` in `flying()`                                                                                                                                                                |
+| File        | What                                                                                                                                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data.js`   | A sixth entry in `nose`, `body`, `engine`, `fins` and `boost` in `PARTS`                                                                                                                                                                               |
+| `data.js`   | A sixth name in `TIER_NAMES`                                                                                                                                                                                                                           |
+| `flight.js` | `TANK_RADIUS`                                                                                                                                                                                                                                          |
+| `models.js` | `BODY_SIZES` and `FIN_HEIGHTS`                                                                                                                                                                                                                         |
+| `models.js` | In `finShape()`: the lists after `width =` and `const color =`                                                                                                                                                                                         |
+| `models.js` | In `rocket()`: the list after `legs =`, the flame kind `[0, 1, 1, 2, 3][engine]`, the flame height `[0.15, 0.3, 0.62, 1.15, 1.4][engine]`, the flame size `[0.3, 0.7, 0.62, 0.75][engine]` and the booster size `[0, 0, 0.4, 0.42, 0.46][boosterTier]` |
+| `models.js` | Shapes for tank `tier === 5`, nose `nose === 5`, engine `engine === 5` and booster `boosterTier === 5`                                                                                                                                                 |
+| `main.js`   | The flame length list `[0.5, 0.8, 1, 1.25, 1.5]` in `flying()`                                                                                                                                                                                         |
 
 The flame size list has only four values, because the top engine has three flames of its own. A sixth engine needs values in places 5 and 6.
 

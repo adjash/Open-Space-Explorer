@@ -6,12 +6,12 @@ These examples are for code inside `src/main.js`, where `this` is the game.
 
 | To show                          | Call                                                      |
 | -------------------------------- | --------------------------------------------------------- |
-| A tip in the bottom left         | `this.ui.tip('Title', 'Text with {jump} in it.')`         |
-| A tip shown only once per save   | `this.ui.once('my-id', 'Title', 'Text')`                  |
-| Big text in the middle           | `this.ui.big('Well done', 'Smaller line', 2)` (2 seconds) |
-| A short line under the crosshair | `this.warn = ['Not here', this.time + 1.2]`               |
+| A tip in the bottom left         | `this.ui.tip("Title", "Text with {jump} in it.")`         |
+| A tip shown only once per save   | `this.ui.once("my-id", "Title", "Text")`                  |
+| Big text in the middle           | `this.ui.big("Well done", "Smaller line", 2)` (2 seconds) |
+| A short line under the crosshair | `this.warn = ["Not here", this.time + 1.2]`               |
 
-`this.ui.once` needs a different id for each tip. `{jump}`, `{use}` and the rest are listed in `NAMES` in `gamepad.js`. They work in tips, menus, goals and prompts, but not in `ui.big`: use `input.text('...')` there.
+`this.ui.once` needs a different id for each tip. `{jump}`, `{use}` and the rest are listed in `CONTROL_NAMES` in `gamepad.js`. They work in tips, menus, goals and prompts, but not in `ui.big`: use `input.text("...")` there.
 
 ## Add a HUD item
 
@@ -31,12 +31,8 @@ Add after it:
 
 2. The style. In `src/style.css`, find:
 
-```css
+```text
 #cross {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-}
 ```
 
 Add before it:
@@ -57,19 +53,20 @@ Add before it:
 
 3. The value. In `src/main.js`, find:
 
-```js
-if (dep > 6) this.ui.once('deep',
+```text
+if (depth > 6)
 ```
 
 Add before it:
 
 ```js
-if (dep > (this.s.deepest || 0) + 1) this.s.deepest = Math.floor(dep);
-$("#deepest").textContent =
-  dep > 1.5 ? `Deepest: ${this.s.deepest || 0} m` : "";
+if (depth > (this.state.deepest || 0) + 1)
+  this.state.deepest = Math.floor(depth);
+findElement("#deepest").textContent =
+  depth > 1.5 ? `Deepest: ${this.state.deepest || 0} m` : "";
 ```
 
-Anything on `this.s` is saved, so the record survives a reload. `|| 0` covers saves made before it existed.
+Anything on `this.state` is saved, so the record survives a reload. `|| 0` covers saves made before it existed.
 
 Items inside `#hud` show while walking. Put flight items inside `#flight`. HUD items ignore clicks, so buttons belong in [menus](07-scenes-and-planets.md#add-a-menu).
 
@@ -87,8 +84,8 @@ The built-in names are the `names` list at the top of `src/audio.js`.
 To add one:
 
 1. Put `laser.mp3` in `public/sounds/`.
-2. Add `'laser'` to `names` in `src/audio.js`.
-3. Call `audio.play('laser')`.
+2. Add `"laser"` to `names` in `src/audio.js`.
+3. Call `audio.play("laser")`.
 
 To replace one, save your file over the old one with the same name. A missing file is silent and does not cause an error.
 
@@ -106,22 +103,26 @@ A burst in all directions:
 
 ```js
 this.puffs.burst(position, count, colour, speed, size, seconds, options);
-this.puffs.burst(this.p.pos, 20, [0xffffff, 0xffc933], 5, 0.15, 0.8, { g: 9 });
+this.puffs.burst(this.player.pos, 20, [0xffffff, 0xffc933], 5, 0.15, 0.8, {
+  gravity: 9,
+});
 ```
 
 A single puff:
 
 ```js
 this.puffs.add(position, velocity, size, seconds, colour, options);
-this.puffs.add(this.p.pos, new V3(0, 2, 0), 0.3, 2, 0xf2ecff, { grow: 2 });
+this.puffs.add(this.player.pos, new Vector3(0, 2, 0), 0.3, 2, 0xf2ecff, {
+  grow: 2,
+});
 ```
 
-| Option | Meaning                                                               | Normally |
-| ------ | --------------------------------------------------------------------- | -------- |
-| `g`    | Gravity. 0 floats, 9 falls                                            | 0        |
-| `drag` | How quickly it slows down                                             | 1.5      |
-| `grow` | How much it swells                                                    | 1        |
-| `home` | A function. The puff flies to the player, then runs it. Ore uses this | None     |
+| Option    | Meaning                                                               | Normally |
+| --------- | --------------------------------------------------------------------- | -------- |
+| `gravity` | 0 floats, 9 falls                                                     | 0        |
+| `drag`    | How quickly it slows down                                             | 1.5      |
+| `grow`    | How much it swells                                                    | 1        |
+| `home`    | A function. The puff flies to the player, then runs it. Ore uses this | None     |
 
 At most 420 puffs exist at once. After that, the oldest disappear.
 
@@ -131,7 +132,7 @@ At most 420 puffs exist at once. After that, the oldest disappear.
 | --------------------- | -------------------------------------------- |
 | Fade to dark and back | `this.fade(() => { /* runs while dark */ })` |
 | Shake, in flight only | `this.shake = 1`                             |
-| Controller rumble     | `this.gp.rumble(0.8, 0.5, 200)`              |
+| Controller rumble     | `this.gamepad.rumble(0.8, 0.5, 200)`         |
 | Rocket wobble         | `this.squash = 1`                            |
 
 ## Text and language

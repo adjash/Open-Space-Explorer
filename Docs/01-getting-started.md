@@ -16,7 +16,7 @@ Leave `pnpm dev` running while you work. When you save a file, the page reloads 
 ## Make a first change
 
 1. Open `src/data.js`.
-2. Find `name: 'Bent Shovel'` and change its `radius: 0.95` to `radius: 2`.
+2. Find `name: "Bent Shovel"` and change its `radius: 0.95` to `radius: 2`.
 3. Save, go back to the browser and dig. The holes are twice as wide.
 4. Undo the change.
 
@@ -28,33 +28,33 @@ While `pnpm dev` is running, the whole game is available as `game` in the browse
 
 ```js
 // Money
-game.s.money = 99999;
+game.state.money = 99999;
 game.ui.hud();
 
 // Best tool, bag, jetpack, lamp and ore finder
-game.s.gear = { tool: 3, bag: 3, jet: 2, lamp: 1, scanner: 1 };
+game.state.gear = { tool: 3, bag: 3, jet: 2, lamp: 1, scanner: 1 };
 game.setTool();
 game.ui.hud();
 
 // Best launch pad, and every rocket part owned and fitted
-game.s.pad = 3;
+game.state.pad = 3;
 game.setPad();
-for (const k of ["nose", "body", "engine", "fins"])
-  game.s.owned[k] = [0, 1, 2, 3, 4];
-game.s.owned.boost = [2, 3, 4];
-game.s.autopilot = true;
-game.s.fit = { nose: 4, body: 4, engine: 4, fins: 4, boost: 4 };
+for (const slot of ["nose", "body", "engine", "fins"])
+  game.state.owned[slot] = [0, 1, 2, 3, 4];
+game.state.owned.boost = [2, 3, 4];
+game.state.autopilot = true;
+game.state.fit = { nose: 4, body: 4, engine: 4, fins: 4, boost: 4 };
 game.setRocket();
 
 // Teleport: x, height, z
-game.p.pos.set(3, 7, 24);
+game.player.pos.set(3, 7, 24);
 
 // Jump to a goal. The first goal is 0
-game.s.goal = 5;
+game.state.goal = 5;
 game.ui.goal();
 
 // Where am I?
-game.p.pos;
+game.player.pos;
 ```
 
 These change your real save. Back it up first:
@@ -79,7 +79,7 @@ Use a branch for each change, so `main` always works:
 ```sh
 git checkout main && git pull        # start from the latest version
 git checkout -b my-change            # new branch
-# ...edit and test...
+# ...edit, then run pnpm test...
 git add -A
 git commit -m "Say what changed"
 git push -u origin my-change         # then open a pull request on GitHub

@@ -10,7 +10,7 @@ pnpm install
 pnpm dev       # opens the game in your browser
 ```
 
-`pnpm build` writes a static version to `dist/`, which any web host can serve.
+`pnpm test` checks that the game still works. `pnpm build` writes a static version to `dist/`, which any web host can serve.
 
 ## Controls
 
@@ -75,6 +75,7 @@ src/world.js    sky, ocean planet, clouds, plants, smoke
 src/gamepad.js  Xbox controller, and the button names shown in prompts
 src/ui.js       panels, HUD and hints
 src/main.js     game loop, player, shops, launches, saving
+tests/          automatic checks, run with pnpm test
 ```
 
 Progress saves in the browser (localStorage). Use "Start over" on the title screen to wipe it.

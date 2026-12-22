@@ -40,16 +40,16 @@ The main colours are at the top of `src/style.css`:
 
 Example: a mint and navy scheme. In `src/style.css`, find:
 
-```css
---ink: #2a1f3d;
---yel: #ffc933;
+```text
+  --ink: #2a1f3d;
+  --yel: #ffc933;
 ```
 
 Replace with:
 
-```css
---ink: #14304a;
---yel: #5fe3b0;
+```text
+  --ink: #14304a;
+  --yel: #5fe3b0;
 ```
 
 A few shades are written out in full, such as `#fff7dc` for menu footers and `#2a1f3d55` behind bars. Search the file for `#` to find them.
@@ -83,17 +83,15 @@ Graphics code (the long text blocks inside `terrain.js` and `world.js`) writes c
 Paste this in the browser console to convert:
 
 ```js
-const vec = (hex) => {
-  const c = hex.match(/\w\w/g).map((h) => parseInt(h, 16) / 255),
-    f = (a) => `vec3(${a.map((v) => v.toFixed(2)).join(", ")})`;
-  return {
-    sky: f(c),
-    ground: f(
-      c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)),
-    ),
-  };
+const shaderColour = (hex) => {
+  const parts = hex.match(/\w\w/g).map((pair) => parseInt(pair, 16) / 255);
+  const toLinear = (value) =>
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  const write = (values) =>
+    `vec3(${values.map((value) => value.toFixed(2)).join(", ")})`;
+  return { sky: write(parts), ground: write(parts.map(toLinear)) };
 };
-vec("#7ec850");
+shaderColour("#7ec850");
 ```
 
 In this code, whole numbers need a dot: write `1.`, not `1`.
@@ -157,18 +155,18 @@ If you change the horizon colour, change the fog to match, or the sea and hills 
 
 ## Models
 
-`src/models.js` starts with shared colours: `WOOD`, `METAL`, `RED`, `YEL`, `BLUE`, `TEAL`, `CREAM` and more. Changing one recolours everything that uses it. Other colours are written next to each shape, such as `0xef6a50` for the Forge roof.
+`src/models.js` starts with shared colours: `WOOD`, `METAL`, `RED`, `YELLOW`, `BLUE`, `TEAL`, `CREAM` and more. Changing one recolours everything that uses it. Other colours are written next to each shape, such as `0xef6a50` for the Forge roof.
 
 ## The cartoon look
 
 All in `src/toon.js`:
 
-| To change               | Edit                                                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| Outline thickness       | `inkMat(width = 2.2`                                                                                      |
-| Outline colour          | `INK` (and `--ink` in CSS, and `#2a1f3d` in `signTexture()`)                                              |
-| Shading steps           | `const v = 0.1 + 0.42 * ... + 0.48 * ...` in `RAMP`: shadow, mid tone and full light. Keep the total at 1 |
-| How sharp the steps are | The pairs `0.44, 0.5` and `0.66, 0.72` in the same line. Wider pairs are softer                           |
-| Bright edge on shapes   | `* .35` on the line starting `outgoingLight += diffuseColor.rgb`                                          |
+| To change               | Edit                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Outline thickness       | `inkMaterial(width = 2.2`                                                                                  |
+| Outline colour          | `INK` (and `--ink` in CSS, and `#2a1f3d` in `signTexture()`)                                               |
+| Shading steps           | The numbers `0.1`, `0.42` and `0.48` in `SHADE_RAMP`: shadow, mid tone and full light. Keep the total at 1 |
+| How sharp the steps are | The pairs `0.44, 0.5` and `0.66, 0.72` in the same place. Wider pairs are softer                           |
+| Bright edge on shapes   | `* .35` on the line starting `outgoingLight += diffuseColor.rgb`                                           |
 
-Use `toonMat({ color })` for new materials, so they match everything else.
+Use `toonMaterial({ color })` for new materials, so they match everything else.

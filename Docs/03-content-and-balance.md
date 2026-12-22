@@ -7,7 +7,7 @@ Everything here is in `src/data.js` unless it says otherwise.
 | To change                        | Edit                                                                          |
 | -------------------------------- | ----------------------------------------------------------------------------- |
 | What an ore sells for            | `price` in `ITEMS`                                                            |
-| How many hits an ore takes       | `hp` in `ITEMS` (each hit removes the tool's `dmg`)                           |
+| How many hits an ore takes       | `hp` in `ITEMS` (each hit removes the tool's `damage`)                        |
 | How deep an ore is, in metres    | `depth: [from, to]` in `ITEMS`                                                |
 | How common an ore is             | `veins` in `ITEMS`                                                            |
 | How much ore sits on the surface | `surface` in `ITEMS` (`0.2` is 20% of veins)                                  |
@@ -29,10 +29,10 @@ Other numbers live in `main.js`:
 
 | To change                       | Find                                                      |
 | ------------------------------- | --------------------------------------------------------- |
-| Pieces of ore per lump (2 to 4) | `const c = 2 + (Math.random() * 2.4 \| 0)`                |
+| Pieces of ore per lump (2 to 4) | `const lumps = 2 + ((Math.random() * 2.4) \| 0)`          |
 | Digging reach, in metres        | `const reach = 4.6`                                       |
 | Mole Taxi fee (15%)             | `* 0.15` in `taxi()`, and the text in `help()` in `ui.js` |
-| Starting money and gear         | `blank()`                                                 |
+| Starting money and gear         | `newSave()`                                               |
 
 ## Add an ore
 
@@ -40,31 +40,38 @@ Example: ruby.
 
 1. In `src/data.js`, find:
 
-```js
-  crystal: { name: 'Star crystal', price: 260, color: 0xff6fd0, hp: 12, depth: [37, 54], veins: 160 },
+```text
+crystal: {
 ```
 
-Add after it:
+Add before it:
 
-```js
-  ruby: { name: 'Ruby', price: 400, color: 0xe0284a, hp: 14, depth: [40, 54], veins: 90 },
+```text
+  ruby: {
+    name: "Ruby",
+    price: 400,
+    color: 0xe0284a,
+    hp: 14,
+    depth: [40, 54],
+    veins: 90,
+  },
 ```
 
 2. In `src/data.js`, find:
 
-```js
-'titanium', 'crystal'],
+```text
+"titanium", "crystal"],
 ```
 
 Replace with:
 
-```js
-'titanium', 'crystal', 'ruby'],
+```text
+"titanium", "crystal", "ruby"],
 ```
 
 Always add new ores to the **end** of the `ores` list, so old saves still know which ore was mined.
 
-Prices, the bag, the field guide and glints all pick it up. It gets the standard nugget shape. For a special shape, add a case to `oreGeo()` in `src/terrain.js`, as `crystal` does.
+Prices, the bag, the field guide and glints all pick it up. It gets the standard nugget shape. For a special shape, add a case to `oreGeometry()` in `src/terrain.js`, as `crystal` does.
 
 ## Add a digging tool
 
@@ -72,34 +79,45 @@ A tool needs an entry in `TOOLS` and a model with the same `id`. Without the mod
 
 1. In `src/data.js`, find:
 
-```js
-desc: 'Melts glowcore for titanium and star crystals.' },
+```text
+];
+export const BAGS = [
 ```
 
-Add after it:
+Add before it:
 
-```js
-  { id: 'plasma', name: 'Plasma Cutter', price: 12000, power: 4, radius: 2.4, rate: 0.12, dmg: 6, desc: 'Cuts a tunnel you could drive through.' },
+```text
+  {
+    id: "plasma",
+    name: "Plasma Cutter",
+    price: 12000,
+    power: 4,
+    radius: 2.4,
+    rate: 0.12,
+    damage: 6,
+    desc: "Cuts a tunnel you could drive through.",
+  },
 ```
 
 2. In `src/models.js`, find:
 
 ```js
-g.add(k.mesh(inkMat(1.6)));
+group.add(kit.mesh(inkMaterial(1.6)));
 ```
 
 Add before it:
 
 ```js
 if (id === "plasma") {
-  k.add(rbox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0)
+  kit
+    .add(roundedBox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0)
     .add(ball(0.07), 0x6ff5ff, 0, 0.18, -0.3)
-    .add(rbox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1);
+    .add(roundedBox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1);
   glove(0, 0.02, 0.13);
 }
 ```
 
-Tools are bought in list order. The third tool onwards counts as powered: it hums and shakes instead of swinging (`const fast` in `main.js`).
+Tools are bought in list order. The third tool onwards counts as powered: it hums and shakes instead of swinging (`const powered` in `main.js`).
 
 ## Add an upgrade
 
@@ -107,17 +125,11 @@ Example: boots that make you faster. This is the pattern for any new kind of upg
 
 1. The levels. In `src/data.js`, find:
 
-```js
+```text
 export const GEAR = {
-  tool: TOOLS,
-  bag: BAGS,
-  jet: JETS,
-  lamp: LAMPS,
-  scanner: SCANNERS,
-};
 ```
 
-Replace with:
+Add before it:
 
 ```js
 export const BOOTS = [
@@ -129,64 +141,74 @@ export const BOOTS = [
     desc: "Walk and run 25% faster.",
   },
 ];
-export const GEAR = {
-  tool: TOOLS,
-  bag: BAGS,
-  jet: JETS,
-  lamp: LAMPS,
+```
+
+Then in `src/data.js`, find:
+
+```text
   scanner: SCANNERS,
+```
+
+Add after it:
+
+```text
   boots: BOOTS,
-};
 ```
 
 The first level is what the player starts with. Every later level needs a `desc`.
 
 2. The starting level. In `src/main.js`, find:
 
-```js
+```text
 lamp: 0, scanner: 0 }
 ```
 
 Replace with:
 
-```js
+```text
 lamp: 0, scanner: 0, boots: 0 }
 ```
 
 3. Old saves. They have no `boots`, so fill in missing gear when loading. In `src/main.js`, find:
 
-```js
-return s ? { ...blank(), ...s } : null;
+```text
+return saved ? { ...newSave(), ...saved } : null;
 ```
 
 Replace with:
 
-```js
-return s ? { ...blank(), ...s, gear: { ...blank().gear, ...s.gear } } : null;
+```text
+return saved
+        ? {
+            ...newSave(),
+            ...saved,
+            gear: { ...newSave().gear, ...saved.gear },
+          }
+        : null;
 ```
 
 4. Its label at the Forge. In `src/ui.js`, find:
 
-```js
-scanner: 'Ore finder' }
+```text
+scanner: "Ore finder",
 ```
 
-Replace with:
+Add after it:
 
-```js
-scanner: 'Ore finder', boots: 'Boots' }
+```text
+                boots: "Boots",
 ```
 
 5. What it does. In `src/main.js`, find:
 
-```js
-sp = run ? 8.6 : 5.4,
+```text
+maxSpeed = run ? 8.6 : 5.4,
 ```
 
 Replace with:
 
-```js
-sp = (run ? 8.6 : 5.4) * GEAR.boots[this.s.gear.boots].speed,
+```text
+maxSpeed = (run ? 8.6 : 5.4) * GEAR.boots[this.state.gear.boots].speed,
 ```
 
 The Forge shows and sells it without any more code.
@@ -195,29 +217,37 @@ The Forge shows and sells it without any more code.
 
 Goals are the list in the top left, played in order. Add to the end of `GOALS`. In `src/data.js`, find:
 
-```js
-or buy the Autopilot.', at: 'pad', done: s => s.orbits > 0 },
+```text
+    done: (state) => state.orbits > 0,
+  },
 ```
 
 Add after it:
 
-```js
-  { id: 'rich', title: 'Save up $50,000', tip: 'Star crystals sell best. Fill a big bag with them.', at: 'forge', done: s => s.money >= 50000, cash: 50000 },
+```text
+  {
+    id: "rich",
+    title: "Save up $50,000",
+    tip: "Star crystals sell best. Fill a big bag with them.",
+    at: "forge",
+    done: (state) => state.money >= 50000,
+    cash: 50000,
+  },
 ```
 
-| Field          | Meaning                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `title`, `tip` | The text. `{dig}`, `{use}` and others turn into the right key or button. The full list is `NAMES` in `gamepad.js` |
-| `done`         | Gets the save `s`. Return true when finished                                                                      |
-| `prog`         | Optional progress bar: `[now, target]` or `[now, target, 'm']`                                                    |
-| `cash`         | Optional. Shows savings, and points at ore until the player has enough                                            |
-| `at`           | Where the yellow marker points: `ore`, `iron`, `forge`, `shop` or `pad`                                           |
+| Field          | Meaning                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `tip` | The text. `{dig}`, `{use}` and others turn into the right key or button. The full list is `CONTROL_NAMES` in `gamepad.js` |
+| `done`         | Gets the saved game, `state`. Return true when finished                                                                   |
+| `progress`     | Optional progress bar: `[now, target]` or `[now, target, "m"]`                                                            |
+| `cash`         | Optional. Shows savings, and points at ore until the player has enough                                                    |
+| `at`           | Where the yellow marker points: `ore`, `iron`, `forge`, `shop` or `pad`                                                   |
 
-Useful values for `done`: `s.money`, `s.best` (highest flight in metres), `s.orbits`, `s.pad`, `s.gear.tool`, `s.fit.engine`, `s.stats.mined`, `s.stats.sold`, `s.stats.launches`, `s.stats.by.iron`.
+Useful values for `done`: `state.money`, `state.best` (highest flight in metres), `state.orbits`, `state.pad`, `state.gear.tool`, `state.fit.engine`, `state.stats.mined`, `state.stats.sold`, `state.stats.launches`, `state.stats.by.iron`.
 
 The save remembers the goal's **position** in the list. If you insert or remove a goal in the middle, players in the middle of a game shift by one.
 
-To track something new, add it to `stats` in `blank()` and count it where it happens. Write the goal as `(s.stats.trees || 0) >= 5`, because old saves will not have it.
+To track something new, add it to `stats` in `newSave()` and count it where it happens. Write the goal as `(state.stats.trees || 0) >= 5`, because old saves will not have it.
 
 ## Ground layers
 
