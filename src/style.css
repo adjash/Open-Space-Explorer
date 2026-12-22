@@ -17,6 +17,9 @@ button:disabled { background: #d5dbe6; color: #6a6480; cursor: not-allowed; box-
 .go { background: var(--yel); font-size: 22px; padding: 11px 26px; } .soft { background: var(--soft); }
 kbd { font: 600 14px Fredoka, sans-serif; display: inline-block; min-width: 25px; text-align: center; padding: 1px 7px; margin: 0 2px; background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 0 2px 0 var(--ink); }
 
+kbd.pad { border-radius: 14px; background: #3a3152; color: #fff; min-width: 28px; } kbd.pad.a { background: #3f9e3a; } kbd.pad.b { background: #d8412f; } kbd.pad.x { background: #2a78d6; } kbd.pad.y { background: #ffc933; color: var(--ink); }
+select { font: inherit; color: inherit; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 10px; background: #fff; }
+.usepad .foc { outline: 5px solid var(--blue); outline-offset: 3px; } .usepad { cursor: none; } #panel .hint { margin: 0; padding: 0 20px 12px; font-size: 14px; }
 #goal { z-index: 2; position: absolute; left: 22px; top: 22px; width: 318px; background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 13px 17px 15px; box-shadow: 0 6px 0 var(--ink); }
 #goal small { color: #6a5a86; font-weight: 600; font-size: 14px; } #goal h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.1; } #goal p { margin: 0 0 9px; font-size: 15px; }
 #goal.pulse { animation: pulse .6s; } @keyframes pulse { 40% { transform: scale(1.07) rotate(-1deg); background: #fff3c4; } }

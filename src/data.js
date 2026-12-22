@@ -43,7 +43,7 @@ export const BAGS = [
 ];
 export const JETS = [
   { name: 'No jetpack', price: 0, fuel: 0 },
-  { name: 'Soda Jetpack', price: 300, fuel: 1.6, desc: 'Hold Space in the air for a fizzy boost out of holes.' },
+  { name: 'Soda Jetpack', price: 300, fuel: 1.6, desc: 'Hold {jump} in the air for a fizzy boost out of holes.' },
   { name: 'Turbo Jetpack', price: 2400, fuel: 5, desc: 'Fly straight out of the deepest shaft.' },
 ];
 export const LAMPS = [
@@ -105,7 +105,7 @@ export const PADS = [
   { name: 'Concrete Pad', price: 600, desc: 'Strong enough for the Oil Drum Stack.' },
   { name: 'Launch Tower', price: 4500, desc: 'Handles steel and titanium rockets.' },
 ];
-export const AUTOPILOT = { name: 'Autopilot', price: 1200, desc: 'Press G in flight and it steers for you, even to orbit.' };
+export const AUTOPILOT = { name: 'Autopilot', price: 1200, desc: 'Press {auto} in flight and it steers for you, even to orbit.' };
 
 export const MILESTONES = [
   [50, 25], [100, 60], [250, 150], [500, 300], [1000, 600], [2000, 1200], [3500, 2000], [5000, 5000], [8000, 7000],
@@ -114,21 +114,21 @@ export const ORBIT_REWARD = 20000;
 
 // Goals shown in the top left, in order. `at` is where the world marker points.
 export const GOALS = [
-  { id: 'dig', title: 'Dig up some ore', tip: 'Follow the marker to a lump of ore. Aim at it and hold the left mouse button.', at: 'ore', done: s => s.stats.mined >= 6, prog: s => [Math.min(6, s.stats.mined), 6] },
-  { id: 'sell', title: 'Sell it to Rusty', tip: 'Walk to the Forge and press E. Rusty pays cash for everything in your bag.', at: 'forge', done: s => s.stats.sold > 0 },
-  { id: 'pad', title: 'Build a launch pad', tip: 'Save up $30, walk to the launch site and hold B to hammer it together.', at: 'pad', done: s => s.pad >= 1, cash: 30 },
+  { id: 'dig', title: 'Dig up some ore', tip: 'Follow the marker to a lump of ore. Aim at it and hold {dig}.', at: 'ore', done: s => s.stats.mined >= 6, prog: s => [Math.min(6, s.stats.mined), 6] },
+  { id: 'sell', title: 'Sell it to Rusty', tip: 'Walk to the Forge and press {use}. Rusty pays cash for everything in your bag.', at: 'forge', done: s => s.stats.sold > 0 },
+  { id: 'pad', title: 'Build a launch pad', tip: 'Save up $30, walk to the launch site and hold {build} to hammer it together.', at: 'pad', done: s => s.pad >= 1, cash: 30 },
   { id: 'parts', title: 'Buy a bottle rocket', tip: 'The Rocket Shop sells a nose, tank, engine and fins. You need one of each, $36 in total.', at: 'shop', done: s => ['nose', 'body', 'engine', 'fins'].every(k => s.fit[k] >= 0), cash: 36 },
-  { id: 'launch', title: 'Launch it!', tip: 'Go to the launch pad, press E, then hit Launch.', at: 'pad', done: s => s.stats.launches > 0 },
+  { id: 'launch', title: 'Launch it!', tip: 'Go to the launch pad, press {use}, then hit Launch.', at: 'pad', done: s => s.stats.launches > 0 },
   { id: 'pick', title: 'Buy the Proper Pickaxe', tip: 'Stone is too hard for a shovel. The Forge sells a pickaxe for $90 on its Gear tab.', at: 'forge', done: s => s.gear.tool >= 1, cash: 90 },
-  { id: 'h100', title: 'Fly above 100 m', tip: 'Keep the bottle pointing up with W A S D while it fizzes.', at: 'pad', done: s => s.best >= 100, prog: s => [Math.floor(Math.min(100, s.best)), 100, 'm'] },
+  { id: 'h100', title: 'Fly above 100 m', tip: 'Keep the bottle pointing up with {tilt} while it fizzes.', at: 'pad', done: s => s.best >= 100, prog: s => [Math.floor(Math.min(100, s.best)), 100, 'm'] },
   { id: 'bag', title: 'Get a bigger bag', tip: 'More room means fewer trips. The Hiking Pack is $120 at the Forge.', at: 'forge', done: s => s.gear.bag >= 1, cash: 120 },
   { id: 'iron', title: 'Find iron under the dirt', tip: 'Dig down past 7 m with your pickaxe. Pale silver glints are iron.', at: 'iron', done: s => (s.stats.by.iron || 0) >= 5, prog: s => [Math.min(5, s.stats.by.iron || 0), 5] },
   { id: 'can', title: 'Build a soup can rocket', tip: 'Fit a Kitchen tank and engine at the Rocket Shop.', at: 'shop', done: s => s.fit.body >= 1 && s.fit.engine >= 1, cash: 160 },
   { id: 'h500', title: 'Fly above 500 m', tip: 'Kitchen parts in every slot will get you there.', at: 'pad', done: s => s.best >= 500, prog: s => [Math.floor(Math.min(500, s.best)), 500, 'm'] },
   { id: 'drill', title: 'Buy the Power Drill', tip: 'Gold hides in purple hardrock, 18 m down. Only the drill can cut it.', at: 'forge', done: s => s.gear.tool >= 2, cash: 800 },
-  { id: 'pad2', title: 'Upgrade to a Concrete Pad', tip: 'Oil drums are heavy. Hold B at the launch site to upgrade.', at: 'pad', done: s => s.pad >= 2, cash: 600 },
-  { id: 'h2000', title: 'Fly above 2,000 m', tip: 'Scrapyard parts plus boosters will do it. Press Space to drop empty boosters.', at: 'pad', done: s => s.best >= 2000, prog: s => [Math.floor(Math.min(2000, s.best)), 2000, 'm'] },
-  { id: 'pad3', title: 'Build the Launch Tower', tip: 'Proper metal rockets need a proper tower. Hold B at the launch site. It costs $4,500.', at: 'pad', done: s => s.pad >= 3, cash: 4500 },
+  { id: 'pad2', title: 'Upgrade to a Concrete Pad', tip: 'Oil drums are heavy. Hold {build} at the launch site to upgrade.', at: 'pad', done: s => s.pad >= 2, cash: 600 },
+  { id: 'h2000', title: 'Fly above 2,000 m', tip: 'Scrapyard parts plus boosters will do it. Press {drop} to drop empty boosters.', at: 'pad', done: s => s.best >= 2000, prog: s => [Math.floor(Math.min(2000, s.best)), 2000, 'm'] },
+  { id: 'pad3', title: 'Build the Launch Tower', tip: 'Proper metal rockets need a proper tower. Hold {build} at the launch site. It costs $4,500.', at: 'pad', done: s => s.pad >= 3, cash: 4500 },
   { id: 'space', title: 'Reach space', tip: 'Space starts at 5,000 m. A full Steel rocket can touch it.', at: 'pad', done: s => s.best >= 5000, prog: s => [Math.floor(Math.min(5000, s.best)), 5000, 'm'] },
   { id: 'laser', title: 'Buy the Laser Digger', tip: 'It melts glowcore, where titanium and star crystals grow.', at: 'forge', done: s => s.gear.tool >= 3, cash: 3500 },
   { id: 'orbit', title: 'Get into orbit', tip: 'Star-class parts, then follow the yellow star on the steering dial, or buy the Autopilot.', at: 'pad', done: s => s.orbits > 0 },

@@ -2,6 +2,7 @@
 const names = ['dig1', 'dig2', 'step', 'stone1', 'stone2', 'clank', 'pop', 'pop2', 'sell', 'buy', 'click', 'hover', 'goal', 'milestone', 'nope', 'hammer', 'fit', 'confetti', 'cheer', 'boom', 'ignite', 'chute', 'splash', 'space', 'whoosh', 'bell'];
 let ctx, master, muted = false, volume = 0.7; const buf = {};
 export const audio = {
+  running: () => ctx?.state === 'running',
   async start() {
     if (ctx) return ctx.resume(); ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : volume; master.connect(ctx.destination);
     const n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = (b + 0.03 * (Math.random() * 2 - 1)) / 1.03; d[i] = b * 4; }
