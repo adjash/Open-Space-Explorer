@@ -57,7 +57,7 @@ Browsers only allow sound after a click or key press, so click once if the game 
 
 ## If it runs slowly
 
-The game lowers its drawing resolution by itself when frames take too long. To choose yourself, open the field guide and set Graphics to Sharp or Fast.
+The game lowers its drawing resolution by itself when frames take too long. To choose yourself, open the field guide and set Graphics to Sharpest or Fastest.
 
 ## Where things are
 
