@@ -25,6 +25,7 @@ import {
 import { loadSurfaces } from "./surfaces.js";
 import { canSwing, swingPose, isCarrying } from "./swing.js";
 import { Picture } from "./picture.js";
+import { Pacer } from "./pacing.js";
 import { Terrain, Ores, SITES, HALF_WORLD } from "./terrain.js";
 import * as models from "./models.js";
 import { Sky, Scenery, Puffs, SUN } from "./world.js";
@@ -35,6 +36,9 @@ import { UI, findElement, cash, metres } from "./ui.js";
 
 const SAVE_KEY = "open-space-explorer-1",
   UP = new Vector3(0, 1, 0);
+// sideways and upwards, as seen from the sun
+const SHADOW_RIGHT = new Vector3().crossVectors(UP, SUN).normalize(),
+  SHADOW_UP = new Vector3().crossVectors(SUN, SHADOW_RIGHT);
 const PROBE_DIRECTIONS = [
   [0, -1, 0],
   [0, 1, 0],
@@ -126,6 +130,7 @@ class Game {
     this.flyers = [];
     this.ui = new UI(this);
     this.gamepad = new Gamepad(this);
+    this.pacer = new Pacer();
     this.setGfx(this.state.gfx);
     addEventListener("resize", () => this.resize());
     this.resize();
@@ -140,7 +145,45 @@ class Game {
     shadowCamera.updateProjectionMatrix();
     this.shadowSize = size;
   }
-  // Automatic graphics: lower the resolution if frames run slow, and try sharper again once after things settle.
+  // Moves the shadows along with the player. Redrawing them costs about as much as the rest of
+  // the picture, so it only happens after a few steps, or when something that casts one changes.
+  updateShadows(focus, flying, altitude) {
+    const target = this.sun.target.position,
+      shape = [
+        this.mode,
+        this.shadowSize,
+        this.terrain?.version,
+        this.plants?.version,
+        this.ores?.mined.size,
+        this.pad?.uuid,
+        this.rocket?.uuid,
+        this.rocket?.visible,
+      ].join(),
+      shadowMap = this.renderer.shadowMap;
+    this.frameCount = (this.frameCount || 0) + 1;
+    shadowMap.autoUpdate = false;
+    if (flying) {
+      // high up the rocket is all that casts a shadow, so it can be redrawn on every frame
+      if (altitude < 150 && this.frameCount % 2) return;
+    } else if (
+      shape === this.shadowShape &&
+      this.shadowFocus.distanceTo(focus) < 4
+    )
+      return;
+    this.shadowShape = shape;
+    (this.shadowFocus ??= new Vector3()).copy(focus);
+    // move by whole shadow pixels, so the edges of shadows stay still
+    const pixel = (this.shadowSize * 2) / this.sun.shadow.mapSize.x,
+      along = (axis) => Math.round(focus.dot(axis) / pixel) * pixel;
+    target
+      .copy(SUN)
+      .multiplyScalar(focus.dot(SUN))
+      .addScaledVector(SHADOW_RIGHT, along(SHADOW_RIGHT))
+      .addScaledVector(SHADOW_UP, along(SHADOW_UP));
+    this.sun.position.copy(target).addScaledVector(SUN, 150);
+    shadowMap.needsUpdate = true;
+  }
+  // Automatic graphics: lower the resolution if frames run slow.
   setGfx(quality) {
     this.state.gfx = quality;
     const screenRatio = devicePixelRatio || 1;
@@ -150,29 +193,25 @@ class Game {
         : quality === "fast"
           ? 0.8
           : Math.min(screenRatio, 1.5);
-    this.slowTime = this.smoothTime = 0;
+    this.slowTime = 0;
+    this.pacer.reset();
     this.renderer.setPixelRatio(this.pixelRatio);
     this.picture.setSimple(quality === "fast");
   }
   tune(frameTime) {
     if (this.state.gfx !== "auto" || frameTime > 200) return;
-    this.averageFrameTime = lerp(this.averageFrameTime ?? 16, frameTime, 0.05);
+    // one long frame is a hiccup, not a slow computer
+    this.averageFrameTime = lerp(
+      this.averageFrameTime ?? 16,
+      Math.min(frameTime, 40),
+      0.05,
+    );
     this.slowTime =
       this.averageFrameTime > 19.5 ? this.slowTime + frameTime : 0;
-    this.smoothTime =
-      this.averageFrameTime < 17.5 ? this.smoothTime + frameTime : 0;
-    if (this.slowTime > 900 && this.pixelRatio > 0.7) {
-      this.pixelRatio = Math.max(0.7, this.pixelRatio * 0.82);
-      if (this.pixelRatio < 1) this.picture.setSimple(true);
-      this.dropped = true;
-    } else if (
-      this.smoothTime > 6000 &&
-      !this.dropped &&
-      this.pixelRatio < Math.min(devicePixelRatio || 1, 2)
-    )
-      this.pixelRatio = Math.min(this.pixelRatio * 1.2, devicePixelRatio, 2);
-    else return;
-    this.slowTime = this.smoothTime = 0;
+    if (this.slowTime < 900 || this.pixelRatio <= 0.7) return;
+    this.pixelRatio = Math.max(0.7, this.pixelRatio * 0.82);
+    if (this.pixelRatio < 1) this.picture.setSimple(true);
+    this.slowTime = 0;
     this.averageFrameTime = 16;
     this.renderer.setPixelRatio(this.pixelRatio);
   }
@@ -252,8 +291,8 @@ class Game {
     else this.player.pos.copy(SITES.spawn);
     this.player.pos.y = Math.max(this.player.pos.y, 0) + 0.05;
     await showProgress(1);
-    this.frame(0.016);
-    this.renderer.compile(this.scene, this.camera);
+    this.frame(0.016, false);
+    await this.picture.warmUp(this.scene, this.camera);
     findElement("#load").hidden = true;
     findElement("#start").hidden = false;
     findElement("#fresh").hidden = !this.read();
@@ -262,7 +301,7 @@ class Game {
     let last = performance.now();
     const loop = (now) => {
       requestAnimationFrame(loop);
-      if (this.paused) return;
+      if (this.paused || this.pacer.skip(now)) return;
       const frameTime = now - last,
         dt = Math.min(0.05, frameTime / 1000);
       last = now;
@@ -2049,33 +2088,14 @@ class Game {
       this.terrain.cull(camera.position, flying);
     }
     if (this.ores) this.ores.glint.visible = this.mode === "walk";
-    const wantedSize = flying || this.mode === "title" ? 60 : 44;
+    const wantedSize = flying || this.mode === "title" ? 60 : 46;
     if (wantedSize !== this.shadowSize) this.shadowBox(wantedSize);
     const focus = flying
-        ? this.rocket.position
-        : this.mode === "title"
-          ? new Vector3(0, 6, 4)
-          : camera.position,
-      snap = ((this.shadowSize * 2) / 2048) * 8;
-    this.sun.target.position.set(
-      Math.round(focus.x / snap) * snap,
-      Math.round(focus.y / snap) * snap,
-      Math.round(focus.z / snap) * snap,
-    );
-    this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 150);
-    // the shadow map only needs redrawing when something under it changed
-    const shadowTarget = this.sun.target.position,
-      shadowMap = this.renderer.shadowMap;
-    shadowMap.autoUpdate = false;
-    this.frameCount = (this.frameCount || 0) + 1;
-    if (
-      !this.lastShadowTarget ||
-      !this.lastShadowTarget.equals(shadowTarget) ||
-      this.frameCount % (flying ? 2 : 4) === 0
-    ) {
-      shadowMap.needsUpdate = true;
-      (this.lastShadowTarget ??= new Vector3()).copy(shadowTarget);
-    }
+      ? this.rocket.position
+      : this.mode === "title"
+        ? new Vector3(0, 6, 4)
+        : camera.position;
+    this.updateShadows(focus, flying, altitude);
     if (draw) this.picture.draw(this.scene, camera);
   }
 }

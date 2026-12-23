@@ -181,10 +181,57 @@ const LEAFY_SHADOW = new THREE.MeshDepthMaterial({
 });
 const DRY = new THREE.Color(1.5, 1.02, 0.72);
 
+// Plants are grouped into square patches, so only the ground nearby has to be searched.
+const PATCH_SIZE = 8;
+const patchKey = (column, row) => column * 1000 + row;
+
+function packPlants(items) {
+  const patches = new Map();
+  items.forEach(([x, , z], index) => {
+    const column = Math.floor(x / PATCH_SIZE),
+      row = Math.floor(z / PATCH_SIZE),
+      key = patchKey(column, row);
+    if (!patches.has(key))
+      patches.set(key, {
+        x: (column + 0.5) * PATCH_SIZE,
+        z: (row + 0.5) * PATCH_SIZE,
+        members: [],
+      });
+    patches.get(key).members.push(index);
+  });
+  // positions and colours of a patch sit next to each other in memory, which is quick to copy
+  const matrices = new Float32Array(items.length * 16),
+    tints = new Float32Array(items.length * 3);
+  let next = 0;
+  for (const patch of patches.values()) {
+    patch.first = next;
+    for (const index of patch.members) {
+      items[index].matrix.toArray(matrices, next * 16);
+      items[index].tint.toArray(tints, next * 3);
+      delete items[index].matrix;
+      delete items[index].tint;
+      next++;
+    }
+  }
+  return { patches, matrices, tints };
+}
+function* plantsNear(patches, point, radius) {
+  const nearest = (value) => Math.floor((value - radius) / PATCH_SIZE),
+    furthest = (value) => Math.floor((value + radius) / PATCH_SIZE);
+  for (let column = nearest(point.x); column <= furthest(point.x); column++)
+    for (let row = nearest(point.z); row <= furthest(point.z); row++)
+      yield* patches.get(patchKey(column, row))?.members ?? [];
+}
+function copyNumbers(from, fromSlot, to, toSlot, size) {
+  for (let i = 0; i < size; i++)
+    to[toSlot * size + i] = from[fromSlot * size + i];
+}
+
 export class Scenery {
   constructor(scene, terrain) {
     this.terrain = terrain;
     this.kinds = {};
+    this.version = 0; // goes up whenever a plant is removed
     const random = seededRandom(99),
       heightAt = (x, z) => terrain.height(x, z),
       up = new Vector3(0, 1, 0),
@@ -234,6 +281,7 @@ export class Scenery {
         if (dry > 0.72) item.tint.multiply(DRY);
         items.push(item);
       }
+      const packed = packPlants(items);
       const lods = [1, 0.5].slice(0, detailRange ? 2 : 1).map((detail) => {
         const geometry = scenery[name](detail),
           mesh = new THREE.InstancedMesh(
@@ -242,6 +290,11 @@ export class Scenery {
             items.length,
           );
         if (geometry.attributes.uv) mesh.customDepthMaterial = LEAFY_SHADOW;
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(
+          new Float32Array(items.length * 3),
+          3,
+        ).setUsage(THREE.DynamicDrawUsage);
         mesh.castShadow = drawRange > 100;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
@@ -259,7 +312,7 @@ export class Scenery {
         }
         return [mesh, outline];
       });
-      this.kinds[name] = { lods, items, detailRange, drawRange };
+      this.kinds[name] = { lods, items, detailRange, drawRange, ...packed };
     };
     const awayFromTown = (x, z, townDistance, padDistance) =>
         Math.hypot(x, z + 3) > townDistance &&
@@ -433,26 +486,54 @@ export class Scenery {
     (this.at ??= new Vector3()).copy(viewer);
     const high = viewer.y > 60;
     for (const kind in this.kinds) {
-      const { lods, items, detailRange, drawRange } = this.kinds[kind],
+      const { lods, items, patches, matrices, tints, detailRange, drawRange } =
+          this.kinds[kind],
         counts = [0, 0];
       if (!(high && drawRange < 100))
-        for (const item of items) {
-          if (!item) continue;
-          const distance = Math.hypot(
-            item[0] - viewer.x,
-            item[1] - viewer.y,
-            item[2] - viewer.z,
-          );
-          if (distance > drawRange) continue;
-          const level = detailRange && distance > detailRange ? 1 : 0;
-          lods[level][0].setColorAt(counts[level], item.tint);
-          lods[level][0].setMatrixAt(counts[level]++, item.matrix);
+        for (const patch of patches.values()) {
+          if (
+            Math.hypot(patch.x - viewer.x, patch.z - viewer.z) >
+            drawRange + PATCH_SIZE
+          )
+            continue;
+          for (let i = 0; i < patch.members.length; i++) {
+            const item = items[patch.members[i]];
+            if (!item) continue;
+            const x = item[0] - viewer.x,
+              y = item[1] - viewer.y,
+              z = item[2] - viewer.z,
+              distance = Math.sqrt(x * x + y * y + z * z);
+            if (distance > drawRange) continue;
+            const level = detailRange && distance > detailRange ? 1 : 0,
+              mesh = lods[level][0],
+              slot = counts[level]++;
+            copyNumbers(
+              matrices,
+              patch.first + i,
+              mesh.instanceMatrix.array,
+              slot,
+              16,
+            );
+            copyNumbers(
+              tints,
+              patch.first + i,
+              mesh.instanceColor.array,
+              slot,
+              3,
+            );
+          }
         }
       lods.forEach(([mesh, outline], level) => {
         mesh.count = counts[level];
         if (outline) outline.count = counts[level];
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = drawRange > 100 && viewer.y < 150;
+        if (!mesh.count) return;
+        // send only the plants in use to the graphics card, not the whole island's worth
+        for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+          attribute.clearUpdateRanges();
+          attribute.addUpdateRange(0, mesh.count * attribute.itemSize);
+          attribute.needsUpdate = true;
+        }
       });
     }
   }
@@ -461,8 +542,8 @@ export class Scenery {
     let uprooted = 0,
       any = false;
     for (const kind in this.kinds) {
-      const { items } = this.kinds[kind];
-      for (let i = 0; i < items.length; i++) {
+      const { items, patches } = this.kinds[kind];
+      for (const i of plantsNear(patches, point, radius)) {
         const item = items[i];
         if (
           !item ||
@@ -477,6 +558,7 @@ export class Scenery {
         if (kind !== "tuft" && kind !== "grass") uprooted++;
       }
     }
+    if (any) this.version++;
     if (any && this.at) this.place(this.at.clone(), true);
     return uprooted;
   }
@@ -510,6 +592,7 @@ export class Scenery {
         if (item[3] < 3)
           return { point: new Vector3(item[0], hitHeight, item[2]) };
         items[i] = null;
+        this.version++;
         this.place(this.at.clone(), true);
         return {
           point: new Vector3(item[0], item[1] + 2.2, item[2]),

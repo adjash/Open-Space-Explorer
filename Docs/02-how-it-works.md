@@ -14,6 +14,7 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 | `src/toon.js`      | Inked materials, outlines, shape helpers, small maths helpers                                               |
 | `src/surfaces.js`  | What things are made of: wood, rust, stone, cloth and so on                                                 |
 | `src/picture.js`   | Finishes every frame: ink lines, corner shadows, colour grading                                             |
+| `src/pacing.js`    | Keeps the time between frames even on fast screens                                                          |
 | `src/swing.js`     | How the shovel and pickaxe move                                                                             |
 | `src/flight.js`    | Rocket physics, steering guide, autopilot                                                                   |
 | `src/ui.js`        | Menus, HUD text and messages                                                                                |

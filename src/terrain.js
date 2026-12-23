@@ -38,6 +38,9 @@ const TOWN_HEIGHT = 6,
   BEDROCK = -52,
   DENSITY_SCALE = 32;
 
+// Which vertex each cell of a chunk got. Shared, because one is needed for every chunk that is rebuilt.
+const VERTEX_AT = new Int32Array((CHUNK_CELLS + 1) ** 3);
+
 export class Terrain {
   constructor(scene, planet) {
     this.scene = scene;
@@ -50,6 +53,7 @@ export class Terrain {
     );
     this.chunks = new Map();
     this.dirty = new Set();
+    this.version = 0; // goes up whenever the shape on screen changes
     this.edits = [];
     this.buildHeights();
     this.buildDensity();
@@ -276,6 +280,17 @@ export class Terrain {
       maxY = lastCell(y, WORLD_BOTTOM, GRID_HEIGHT),
       minZ = firstCell(z, -HALF_WORLD),
       maxZ = lastCell(z, -HALF_WORLD, GRID_WIDTH);
+    // the cells that really changed, so untouched chunks are left alone
+    const from = [Infinity, Infinity, Infinity],
+      to = [-Infinity, -Infinity, -Infinity],
+      changed = (cellX, cellY, cellZ) => {
+        from[0] = Math.min(from[0], cellX);
+        from[1] = Math.min(from[1], cellY);
+        from[2] = Math.min(from[2], cellZ);
+        to[0] = Math.max(to[0], cellX);
+        to[1] = Math.max(to[1], cellY);
+        to[2] = Math.max(to[2], cellZ);
+      };
     for (let cellY = minY; cellY <= maxY; cellY++)
       for (let cellZ = minZ; cellZ <= maxZ; cellZ++)
         for (let cellX = minX; cellX <= maxX; cellX++) {
@@ -291,12 +306,15 @@ export class Terrain {
           if (carved < densities[index]) {
             if (densities[index] > 0 && carved <= 0) removed++;
             densities[index] = Math.max(-127, Math.round(carved));
+            changed(cellX, cellY, cellZ);
           } else if (
             densities[index] > 0 &&
             densities[index] < 5 &&
             carved < 14
-          )
+          ) {
             densities[index] = -2; // sweep away paper-thin leftovers
+            changed(cellX, cellY, cellZ);
+          }
         }
     if (record) {
       this.edits.push(
@@ -307,18 +325,18 @@ export class Terrain {
       );
       const chunkOf = (cell) => Math.floor(cell / CHUNK_CELLS);
       for (
-        let chunkX = chunkOf(minX - 2);
-        chunkX <= chunkOf(maxX + 1);
+        let chunkX = chunkOf(from[0] - 2);
+        chunkX <= chunkOf(to[0] + 1);
         chunkX++
       )
         for (
-          let chunkY = chunkOf(minY - 2);
-          chunkY <= chunkOf(maxY + 1);
+          let chunkY = chunkOf(from[1] - 2);
+          chunkY <= chunkOf(to[1] + 1);
           chunkY++
         )
           for (
-            let chunkZ = chunkOf(minZ - 2);
-            chunkZ <= chunkOf(maxZ + 1);
+            let chunkZ = chunkOf(from[2] - 2);
+            chunkZ <= chunkOf(to[2] + 1);
             chunkZ++
           )
             if (
@@ -343,6 +361,8 @@ export class Terrain {
   cull(viewer, flying) {
     // skip caves nobody can see, and leave their walls out of the shadow pass
     const deep = !flying && this.height(viewer.x, viewer.z) - viewer.y > 2;
+    if (deep !== this.deep) this.version++;
+    this.deep = deep;
     for (const mesh of this.chunks.values()) {
       const info = mesh.userData,
         distance = info.centre.distanceTo(viewer);
@@ -362,6 +382,7 @@ export class Terrain {
   }
 
   meshChunk(chunkX, chunkY, chunkZ) {
+    this.version++;
     const densities = this.densities,
       rowLength = GRID_WIDTH + 1,
       layerLength = rowLength * rowLength,
@@ -370,24 +391,26 @@ export class Terrain {
       startX = chunkX * CHUNK_CELLS,
       startY = chunkY * CHUNK_CELLS,
       startZ = chunkZ * CHUNK_CELLS;
-    const vertexAt = new Int32Array(size * size * size).fill(-1),
+    const vertexAt = VERTEX_AT.fill(-1),
       positions = [],
       normals = [],
       depths = [],
       indices = [],
       normal = new Vector3();
     const cornerOffsets = [
-      0,
-      1,
-      rowLength,
-      rowLength + 1,
-      layerLength,
-      layerLength + 1,
-      layerLength + rowLength,
-      layerLength + rowLength + 1,
-    ]; // corner bits: x=1, z=2, y=4
+        0,
+        1,
+        rowLength,
+        rowLength + 1,
+        layerLength,
+        layerLength + 1,
+        layerLength + rowLength,
+        layerLength + rowLength + 1,
+      ], // corner bits: x=1, z=2, y=4
+      cornerDensity = [0, 0, 0, 0, 0, 0, 0, 0];
     for (let j = 0; j < size; j++)
-      for (let k = 0; k < size; k++)
+      for (let k = 0; k < size; k++) {
+        let solidCorners = -1; // unknown at the start of each row
         for (let i = 0; i < size; i++) {
           const gridX = startX + i - 1,
             gridY = startY + j - 1,
@@ -402,17 +425,27 @@ export class Terrain {
           )
             continue;
           const index = (gridY * rowLength + gridZ) * rowLength + gridX;
-          let solidCorners = 0;
-          for (let corner = 0; corner < 8; corner++)
-            if (densities[index + cornerOffsets[corner]] > 0)
-              solidCorners |= 1 << corner;
+          // the left side of this cell is the right side of the one before
+          if (solidCorners < 0) {
+            solidCorners = 0;
+            for (let corner = 0; corner < 8; corner += 2)
+              if (densities[index + cornerOffsets[corner]] > 0)
+                solidCorners |= 1 << corner;
+          } else solidCorners = (solidCorners >> 1) & 0b01010101;
+          if (densities[index + 1] > 0) solidCorners |= 2;
+          if (densities[index + rowLength + 1] > 0) solidCorners |= 8;
+          if (densities[index + layerLength + 1] > 0) solidCorners |= 32;
+          if (densities[index + layerLength + rowLength + 1] > 0)
+            solidCorners |= 128;
           if (solidCorners === 0 || solidCorners === 255) continue;
+          for (let corner = 0; corner < 8; corner++)
+            cornerDensity[corner] = densities[index + cornerOffsets[corner]];
           let sumX = 0,
             sumY = 0,
             sumZ = 0,
             crossings = 0;
           for (let corner = 0; corner < 8; corner++)
-            for (const bit of [1, 2, 4]) {
+            for (let bit = 1; bit < 8; bit <<= 1) {
               if (corner & bit) continue;
               const neighbour = corner | bit;
               if (
@@ -420,10 +453,8 @@ export class Terrain {
                 ((solidCorners >> neighbour) & 1)
               )
                 continue;
-              const density = densities[index + cornerOffsets[corner]],
-                crossing =
-                  density /
-                  (density - densities[index + cornerOffsets[neighbour]]);
+              const density = cornerDensity[corner],
+                crossing = density / (density - cornerDensity[neighbour]);
               sumX += (corner & 1) + (bit === 1 ? crossing : 0);
               sumZ += ((corner >> 1) & 1) + (bit === 2 ? crossing : 0);
               sumY += (corner >> 2) + (bit === 4 ? crossing : 0);
@@ -438,6 +469,7 @@ export class Terrain {
           normals.push(normal.x, normal.y, normal.z);
           depths.push(this.height(x, z) - y);
         }
+      }
     const vertex = (i, j, k) => vertexAt[(j * size + k) * size + i];
     const quad = (a, b, c, d, flip) => {
       if (a < 0 || b < 0 || c < 0 || d < 0) return;
@@ -448,6 +480,7 @@ export class Terrain {
     for (let j = 1; j < size; j++)
       for (let k = 1; k < size; k++)
         for (let i = 1; i < size; i++) {
+          if (vertex(i, j, k) < 0) continue; // all ground or all air
           const index =
               ((startY + j - 1) * rowLength + startZ + k - 1) * rowLength +
               startX +
@@ -696,6 +729,10 @@ vec3 groundSurface(vec3 color, float grassy, float rocky, float sandy) {
 `;
 
 // ---- Ore: rough lumps in veins. Only the ones near the player are drawn. ----
+// Ore is found by the 8 m block it is in. Number keys are much quicker to look up than text.
+const gridKey = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+const NOTHING = [];
+
 export class Ores {
   constructor(scene, terrain) {
     this.terrain = terrain;
@@ -797,7 +834,7 @@ export class Ores {
     scene.add(this.glint);
   }
   key(point) {
-    return (point.x >> 3) + "," + (point.y >> 3) + "," + (point.z >> 3);
+    return gridKey(point.x >> 3, point.y >> 3, point.z >> 3);
   }
   near(point, radius) {
     const found = [],
@@ -809,8 +846,8 @@ export class Ores {
       for (let j = -reach; j <= reach; j++)
         for (let k = -reach; k <= reach; k++)
           for (const ore of this.grid.get(
-            cellX + i + "," + (cellY + j) + "," + (cellZ + k),
-          ) || [])
+            gridKey(cellX + i, cellY + j, cellZ + k),
+          ) || NOTHING)
             if (ore.hp > 0 && ore.pos.distanceTo(point) < radius)
               found.push(ore);
     return found;
@@ -856,12 +893,15 @@ export class Ores {
     }
     let glints = 0;
     const color = new THREE.Color();
-    near.sort(
-      (oreA, oreB) =>
-        oreA.pos.distanceToSquared(viewer) - oreB.pos.distanceToSquared(viewer),
-    );
-    for (const ore of near) {
-      if (glints >= 200 || ore.pos.distanceTo(viewer) > range + 3) break;
+    const sniffed = near
+      .filter((ore) => ore.pos.distanceTo(viewer) <= range + 3)
+      .sort(
+        (oreA, oreB) =>
+          oreA.pos.distanceToSquared(viewer) -
+          oreB.pos.distanceToSquared(viewer),
+      );
+    for (const ore of sniffed) {
+      if (glints >= 200) break;
       ore.pos.toArray(this.glintPositions, glints * 3);
       color.set(ITEMS[ore.type].color).toArray(this.glintColors, glints * 3);
       glints++;

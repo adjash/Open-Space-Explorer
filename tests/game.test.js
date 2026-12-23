@@ -112,6 +112,29 @@ describe("walking", () => {
   });
 });
 
+describe("shadows", () => {
+  const redrawn = (action) => {
+    const { shadowMap } = game.renderer;
+    shadowMap.needsUpdate = false;
+    action();
+    return shadowMap.needsUpdate;
+  };
+  test("are only redrawn after a few steps, or when the ground changes", () => {
+    run(game, 0.5);
+    expect(redrawn(() => run(game, 1))).toBe(false);
+    expect(redrawn(() => hold(game, "KeyW", 1.5))).toBe(true);
+    run(game, 1);
+    expect(
+      redrawn(() => {
+        const { x, z } = game.player.pos;
+        game.terrain.carve(x + 3, game.terrain.height(x + 3, z), z, 1);
+        game.terrain.flush();
+        run(game, 0.1);
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("solid things", () => {
   test.each([
     ["the Forge", () => game.forge.position],

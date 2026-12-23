@@ -108,7 +108,7 @@ Always commit `pnpm-lock.yaml`. Never commit `node_modules` or `dist`.
 
 ## Keep it fast
 
-The aim is 60 frames per second, which is 16 ms per frame. On Automatic, the game lowers its resolution when frames stay above 19.5 ms (`tune()` in `main.js`).
+The aim is 60 frames per second, which is 16 ms per frame. On Automatic, the game lowers its resolution when frames stay above 19.5 ms (`tune()` in `main.js`). On a 120 Hz screen that keeps missing frames, it settles on an even 60 (`src/pacing.js`), because uneven frames look jittery.
 
 To see what is being drawn, paste this in the console:
 
@@ -121,6 +121,8 @@ Rules that keep it quick:
 - **Many copies:** use `InstancedMesh`, or `plant(...)` for plants. Never add hundreds of separate models.
 - **One object, one `Kit`:** a `Kit` joins its shapes into a single mesh. An outline doubles it.
 - **Big models:** pass fewer segments, such as `ball(0.1, 1, 1, 1, 8)`.
+- **Shadows:** drawing them costs about as much as the rest of the picture, so they are only redrawn after a few steps or when the ground, plants, ore, pad or rocket change (`updateShadows()` in `main.js`). If you add something else that moves and casts a shadow, add it to the list there.
+- **First appearance:** everything in the scene when the game loads is prepared behind the loading screen (`warmUp()` in `picture.js`). Something with a new material that is added later causes a short stop the first time it is seen, so reuse the existing materials.
 - **Lights:** each `PointLight` slows down every material. Glowing colours are free.
 - **In `frame()`:** avoid creating objects or changing HTML every frame. The game compares the text first and only updates it when it changed.
 - **Shadows:** set `castShadow = false` on small things.
