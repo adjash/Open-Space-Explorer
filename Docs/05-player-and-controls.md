@@ -92,7 +92,7 @@ Example: hold Z, or the right stick button, to zoom.
 1. In `src/main.js`, find:
 
 ```js
-if (draw) this.renderer.render(this.scene, camera);
+if (draw) this.picture.draw(this.scene, camera);
 ```
 
 Add before it:

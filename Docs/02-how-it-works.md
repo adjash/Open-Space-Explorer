@@ -4,22 +4,26 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 ## Files
 
-| File             | What is in it                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `src/data.js`    | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals                                 |
-| `src/main.js`    | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop                        |
-| `src/terrain.js` | `Terrain` (diggable ground) and `Ores`                                                                      |
-| `src/world.js`   | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles)                                     |
-| `src/models.js`  | Every 3D model, built in code                                                                               |
-| `src/toon.js`    | Cartoon materials, outlines, shape helpers, small maths helpers                                             |
-| `src/flight.js`  | Rocket physics, steering guide, autopilot                                                                   |
-| `src/ui.js`      | Menus, HUD text and messages                                                                                |
-| `src/gamepad.js` | Xbox controller, and the button names shown on screen                                                       |
-| `src/audio.js`   | Sounds                                                                                                      |
-| `src/style.css`  | How menus and HUD look                                                                                      |
-| `index.html`     | The empty HUD, menu and title screen elements                                                               |
-| `public/sounds/` | Sound files                                                                                                 |
-| `tests/`         | Automatic checks, run with `pnpm test`. See [Test your changes](10-upgrades-and-fixes.md#test-your-changes) |
+| File               | What is in it                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `src/data.js`      | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals                                 |
+| `src/main.js`      | The `Game` class: input, walking, collision, digging, flying, saving, the frame loop                        |
+| `src/terrain.js`   | `Terrain` (diggable ground) and `Ores`                                                                      |
+| `src/world.js`     | `Sky` (sky and sea), `Scenery` (plants and clouds), `Puffs` (particles)                                     |
+| `src/models.js`    | Every 3D model, built in code                                                                               |
+| `src/toon.js`      | Inked materials, outlines, shape helpers, small maths helpers                                               |
+| `src/surfaces.js`  | What things are made of: wood, rust, stone, cloth and so on                                                 |
+| `src/picture.js`   | Finishes every frame: ink lines, corner shadows, colour grading                                             |
+| `src/swing.js`     | How the shovel and pickaxe move                                                                             |
+| `src/flight.js`    | Rocket physics, steering guide, autopilot                                                                   |
+| `src/ui.js`        | Menus, HUD text and messages                                                                                |
+| `src/gamepad.js`   | Xbox controller, and the button names shown on screen                                                       |
+| `src/audio.js`     | Sounds                                                                                                      |
+| `src/style.css`    | How menus and HUD look                                                                                      |
+| `index.html`       | The empty HUD, menu and title screen elements                                                               |
+| `public/sounds/`   | Sound files                                                                                                 |
+| `public/textures/` | Surface photos with ink lines                                                                               |
+| `tests/`           | Automatic checks, run with `pnpm test`. See [Test your changes](10-upgrades-and-fixes.md#test-your-changes) |
 
 ## Start-up
 

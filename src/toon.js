@@ -1,9 +1,10 @@
-// The cartoon look: soft-stepped cel shading, rim light and ink outlines.
+// The gritty comic look: stepped light, worn surfaces, rim light and ink outlines.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { SURFACES, SURFACE_GLSL, SURFACE_TEXTURE } from "./surfaces.js";
 
 export const Vector3 = THREE.Vector3;
-export const INK = 0x2a1f3d;
+export const INK = 0x0f0b10;
 export const sharedUniforms = {
   cave: { value: 0 },
   time: { value: 0 },
@@ -19,8 +20,10 @@ export const SHADE_RAMP = (() => {
   };
   for (let column = 0; column < width; column++) {
     const light = column / (width - 1); // 0.5 is where the light grazes the surface
-    const brightness =
-      0.1 + 0.42 * step(0.44, 0.5, light) + 0.48 * step(0.66, 0.72, light);
+    const steps =
+        0.42 * step(0.46, 0.54, light) + 0.58 * step(0.64, 0.76, light),
+      natural = Math.max(0, light * 2 - 1),
+      brightness = 0.35 * steps + 0.65 * natural;
     pixels.fill(Math.round(brightness * 255), column * 4, column * 4 + 4);
   }
   const texture = new THREE.DataTexture(pixels, width, 1);
@@ -37,9 +40,37 @@ export function toonMaterial(options = {}, patch) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCave = sharedUniforms.cave;
     shader.uniforms.uTime = sharedUniforms.time;
+    shader.uniforms.uSurfaces = { value: SURFACE_TEXTURE };
+    shader.vertexShader =
+      "attribute float surface; varying float vSurface; varying vec3 vDetail, vDetailNormal;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vSurface = surface; vDetail = transformed; vDetailNormal = normal;
+        #ifdef USE_INSTANCING
+          vDetail = transformed * length(instanceMatrix[0].xyz) + instanceMatrix[3].xyz * .37;
+        #endif`,
+      );
     shader.fragmentShader =
       "uniform float uCave; uniform float uTime;\n" +
+      SURFACE_GLSL +
       shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+        detailDx = dFdx(vDetail); detailDy = dFdy(vDetail); inkLines = 0.; bumpHeight = 0.;
+        #ifndef TERRAIN
+          diffuseColor.rgb = surfaceColor(diffuseColor.rgb);
+        #endif`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+        #ifdef LEAFY
+          normal = normalize(vNormal); // light both sides of a leaf the same way
+        #endif
+        normal = bumpNormal(normal, vViewPosition);`,
+        )
         .replace(
           "#include <lights_fragment_begin>",
           `#include <lights_fragment_begin>
@@ -51,7 +82,8 @@ export function toonMaterial(options = {}, patch) {
           "#include <opaque_fragment>",
           `
         float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
-        outgoingLight += diffuseColor.rgb * smoothstep(.42, .55, rim) * .35 * (1.0 - .8 * uCave);
+        outgoingLight += diffuseColor.rgb * smoothstep(.45, .6, rim) * .2 * (1.0 - .8 * uCave);
+        outgoingLight *= 1. - .88 * clamp(inkLines, 0., 1.) * smoothstep(75., 18., vViewPosition.z);
         #include <opaque_fragment>`,
         );
     if (patch) patch(shader);
@@ -203,10 +235,11 @@ export const addNoiseUniforms = (uniforms) =>
     uCells: { value: CELL_TEX },
   });
 
-// ---- Shapes (all smooth and rounded) ----
+// ---- Shapes ----
 export function roundedBox(width, height, depth, radius = 0.12) {
-  radius = Math.min(radius, width / 2, height / 2, depth / 2);
-  const segments = 6,
+  // worn edges, not soft ones
+  radius = Math.min(radius * 0.45, width / 2, height / 2, depth / 2);
+  const segments = 4,
     geometry = new THREE.BoxGeometry(1, 1, 1, segments, segments, segments),
     positions = geometry.attributes.position,
     normals = geometry.attributes.normal;
@@ -215,9 +248,7 @@ export function roundedBox(width, height, depth, radius = 0.12) {
     const ring = Math.round((position + 0.5) * segments),
       side = ring < segments / 2 ? -1 : 1,
       ringsFromEdge = Math.min(ring, segments - ring);
-    return ringsFromEdge === 3
-      ? 0
-      : side * (half - radius + radius * [1, 0.45, 0][ringsFromEdge]);
+    return ringsFromEdge === 2 ? 0 : side * (half - radius * ringsFromEdge);
   };
   for (let i = 0; i < positions.count; i++) {
     const corner = [
@@ -313,10 +344,61 @@ export function slab(points, thickness, bevel = 0.04) {
   }).translate(0, 0, -thickness / 2);
 }
 
+const flatShaded = (geometry) => {
+  const sharp = geometry.index ? geometry.toNonIndexed() : geometry;
+  sharp.computeVertexNormals();
+  return sharp;
+};
+// A chipped lump of rock with flat faces.
+export function boulder(radius, random, detail = 1) {
+  const geometry = new THREE.IcosahedronGeometry(radius, detail),
+    positions = geometry.attributes.position,
+    stretch = new Map();
+  for (let i = 0; i < positions.count; i++) {
+    const point = [positions.getX(i), positions.getY(i), positions.getZ(i)],
+      key = point.map((value) => Math.round((value / radius) * 100)).join();
+    if (!stretch.has(key)) stretch.set(key, 0.74 + random() * 0.42);
+    const amount = stretch.get(key);
+    positions.setXYZ(i, ...point.map((value) => value * amount));
+  }
+  return flatShaded(geometry);
+}
+// A six-sided crystal with a point, standing on y=0.
+export const shard = (radius, height) =>
+  flatShaded(
+    new THREE.LatheGeometry(
+      [
+        [0.0001, 0],
+        [radius, 0],
+        [radius * 0.86, height * 0.7],
+        [0.0001, height],
+      ].map((point) => new THREE.Vector2(...point)),
+      6,
+    ),
+  );
+
+// Browns look like wood, greens like leaves, greys like stone and everything else like painted metal.
+export function surfaceForColor({ r, g, b }) {
+  const most = Math.max(r, g, b),
+    vividness = (most - Math.min(r, g, b)) / Math.max(most, 0.001),
+    light = 0.3 * r + 0.59 * g + 0.11 * b;
+  if (g > r * 1.12 && g > b * 1.12) return "leaf";
+  if (r > g && g > b && vividness > 0.35 && g < r * 0.72 && light < 0.33)
+    return g > r * 0.24 ? "wood" : "metal";
+  return vividness < 0.3 && light < 0.55 && light > 0.02 ? "stone" : "metal";
+}
+
 // Collects coloured shapes and bakes them into one mesh plus its outline.
 export class Kit {
-  constructor() {
+  /** Pass a surface name, such as "cloth", to use it for every shape. Otherwise it is picked from the colour. */
+  constructor(surface) {
     this.parts = [];
+    this.surface = surface;
+  }
+  // everything added after this is made of another surface
+  madeOf(surface) {
+    this.surface = surface;
+    return this;
   }
   add(
     shape,
@@ -346,6 +428,11 @@ export class Kit {
       colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) colors.set([rgb.r, rgb.g, rgb.b], i * 3);
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const surface = SURFACES[this.surface || surfaceForColor(rgb)];
+    geometry.setAttribute(
+      "surface",
+      new THREE.BufferAttribute(new Float32Array(count).fill(surface), 1),
+    );
     this.parts.push(geometry);
     return this;
   }

@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { PLANETS, ITEMS } from "./data.js";
 import {
+  boulder,
+  shard,
   Vector3,
   sharedUniforms,
   toonMaterial,
@@ -556,6 +558,7 @@ export class Terrain {
         "#define TERRAIN\nuniform sampler2D uMap; uniform vec3 L0, L1, L2, L3; varying float vDep; varying vec3 vW, vNW;\n" +
         NOISE_GLSL +
         shader.fragmentShader
+          .replace("void main() {", GROUND_GLSL + "void main() {")
           .replace(
             "#include <color_fragment>",
             `
@@ -568,10 +571,8 @@ export class Terrain {
           vec3 c = L0; vec3 ink = L0 * .55; float edge = 9.;
           c = mix(c, L1, smoothstep(4.96, 5.04, dd)); c = mix(c, L2, smoothstep(17.96, 18.04, dd)); c = mix(c, L3, smoothstep(31.96, 32.04, dd));
           float ln = min(min(abs(dd - 5.), abs(dd - 18.)), abs(dd - 32.));
-          // painted patches and pebbles
+          // darker patches
           float blot = smoothstep(.12, .17, n3(vW * .9 + 31.)); c *= 1. - .1 * blot;
-          float pr = pebbles(vW * mix(.8, 1.15, step(5., dd))).r; vec3 pc = c * (1.18 - .12 * step(18., dd)); 
-          c = mix(c, c * .72, 1. - smoothstep(.33, .36, pr)); c = mix(c, pc, 1. - smoothstep(.27, .30, pr));
           c = mix(c, c * .62, smoothstep(.13, .09, ln) * step(1.5, vDep));
           float glow = step(32., dd) * (1. - smoothstep(.16, .22, pebbles(vW * 1.4 + 5.).g));
           // grass, sand and paths on top
@@ -587,10 +588,10 @@ export class Terrain {
           float rocky = smoothstep(14.4, 14.6, hm.r + wob * 1.5);
           vec3 topc = mix(grass, sand, beach); topc = mix(topc, L1 * 1.12, rocky);
           float pth = smoothstep(.48, .52, hm.g + mid * .12); float prim = smoothstep(.36, .4, hm.g + mid * .12) - pth;
-          vec3 pathc = mix(vec3(.80,.58,.34), vec3(.72,.49,.28), blot); pathc = mix(pathc, vec3(.9,.72,.48), 1. - smoothstep(.27, .3, pebbles(vec3(vW.xz * 1.1, 2.3)).r));
+          vec3 pathc = mix(vec3(.80,.58,.34), vec3(.72,.49,.28), blot);
           topc = mix(topc, pathc, pth); topc = mix(topc, vec3(.55,.36,.2), prim * .8);
           c = mix(c, topc, g); c = mix(c, c * .62, (smoothstep(.0,.3,g) - smoothstep(.3,.9,g)) * .6);
-          diffuseColor.rgb = c;`,
+          diffuseColor.rgb = groundSurface(c, g * (1. - beach) * (1. - rocky) * (1. - pth) * (1. - prim), max(smoothstep(.8, 2.2, vDep), g * rocky), g * beach);`,
           )
           .replace(
             "#include <opaque_fragment>",
@@ -665,7 +666,36 @@ vec3 cells(vec3 p){ vec3 b = floor(p), f = fract(p); vec3 r = vec3(9.);
   return r; }
 `;
 
-// ---- Ore: rounded nuggets in veins. Only the ones near the player are drawn. ----
+// Lays photos of grass, gravel and cliffs over the painted ground colours.
+const GROUND_GLSL = `
+vec3 groundSurface(vec3 color, float grassy, float rocky, float sandy) {
+  vec3 result = vec3(0.);
+  vec4 grit = photo(STONE, .21);
+  if (grassy > .01) {
+    vec4 blades = photo(GRASS, .34), leaves = photo(LEAVES, .13), patches = photo(LEAVES, .035);
+    vec3 grass = wear(mix(color, vec3(.17, .27, .045) * (.5 + 1.6 * brightness(color)), .8), blades, .55, 1.25);
+    grass = wear(grass, leaves, .7, 1.);
+    grass = mix(grass, grass * vec3(1.75, 1.12, .75), smoothstep(.40, .56, patches.r) * .75);
+    grass *= .72 + .5 * photo(STONE, vDetail + 5., .021, vec3(1.)).g;
+    result += grass * grassy; bumpHeight += blades.g * grassy; inkLines += blades.a * .5 * grassy;
+  }
+  float bare = 1. - grassy, rock = rocky * bare, soil = bare - rock;
+  if (soil > .01) {
+    vec4 gravel = photo(GRAVEL, .30);
+    vec3 dirt = mix(color, vec3(.44, .27, .135) * (.45 + brightness(color)), .62 * (1. - sandy * .8));
+    dirt = wear(wear(dirt, gravel, .5, .75 - .5 * sandy), grit, .4, 1.3 - .9 * sandy);
+    result += dirt * soil; bumpHeight += (gravel.g * .6 + grit.g * 1.4) * soil; inkLines += max(grit.a * .95, gravel.a * .45) * soil * (1. - sandy * .8);
+  }
+  if (rock > .01) {
+    vec4 cracks = photo(CLIFF, vDetail, .17, vec3(1., 1.25, 1.));
+    vec3 cliff = wear(color * vec3(.95, .86, .80), cracks, .12, 1.) * (.7 + .7 * grit.g);
+    result += cliff * rock; bumpHeight += (cracks.g * 1.8 + grit.g * .5) * rock; inkLines += max(grit.a * .8, cracks.a * 1.1) * rock;
+  }
+  return result;
+}
+`;
+
+// ---- Ore: rough lumps in veins. Only the ones near the player are drawn. ----
 export class Ores {
   constructor(scene, terrain) {
     this.terrain = terrain;
@@ -868,50 +898,52 @@ export class Ores {
   }
 }
 export function oreGeometry(type) {
-  const kit = new Kit(),
+  const kit = new Kit("crystal"),
     color = new THREE.Color(ITEMS[type].color),
-    dark = color.clone().multiplyScalar(0.62),
-    light = color.clone().lerp(new THREE.Color(0xffffff), 0.45),
-    random = seededRandom(type.length * 77 + type.charCodeAt(0));
-  if (type === "crystal" || type === "titanium") {
-    const count = type === "crystal" ? 7 : 5;
-    for (let i = 0; i < count; i++) {
-      const angle = (i / (count - 1)) * 6.28,
-        tilt = i === 0 ? 0 : 0.55 + random() * 0.35,
-        height = i ? 0.55 + random() * 0.3 : 0.95,
-        width = i ? 0.13 : 0.19;
-      const geometry = new THREE.CapsuleGeometry(
-        width,
-        height,
-        6,
-        type === "crystal" ? 6 : 16,
-      );
-      geometry.translate(0, height / 2, 0);
+    random = seededRandom(type.length * 77 + type.charCodeAt(0)),
+    shade = () => color.clone().multiplyScalar(0.7 + random() * 0.6),
+    gem = type === "crystal" || type === "titanium",
+    shards = gem ? 9 : 12;
+  // the lump of rock it grew in
+  kit.madeOf("stone");
+  for (let i = 0; i < 4; i++) {
+    const angle = i * 1.57 + random();
+    kit.add(
+      boulder(0.2 + random() * 0.09, random),
+      0x8a8078,
+      Math.cos(angle) * 0.24,
+      -0.14,
+      Math.sin(angle) * 0.24,
+    );
+  }
+  kit.madeOf("crystal");
+  if (gem) {
+    for (let i = 0; i < shards; i++) {
+      const angle = i * 2.4,
+        tilt = i === 0 ? 0 : 0.3 + random() * 0.6;
       kit.add(
-        geometry,
-        i % 3 === 1 ? light : i % 3 === 2 ? dark : color,
-        0,
-        -0.2,
-        0,
-        Math.sin(angle) * tilt,
-        0,
+        shard(0.07 + random() * 0.05, i ? 0.4 + random() * 0.35 : 0.85),
+        shade(),
+        Math.sin(angle) * 0.1,
+        -0.08,
+        Math.cos(angle) * 0.1,
         Math.cos(angle) * tilt,
+        0,
+        -Math.sin(angle) * tilt,
       );
     }
-    kit.add(ball(0.32, 1.2, 0.7, 1.2, 12), dark, 0, -0.2, 0);
-  } else {
-    for (let i = 0; i < 7; i++) {
-      const angle = random() * 6.28,
-        distance = i ? 0.3 + random() * 0.12 : 0,
-        size = i ? 0.17 + random() * 0.14 : 0.36;
+  } else
+    // metal and coal come as rough chunks
+    for (let i = 0; i < shards; i++) {
+      const angle = i * 2.4,
+        distance = i ? 0.12 + random() * 0.22 : 0;
       kit.add(
-        ball(size, 1, 0.88, 1, 14),
-        i % 3 === 0 ? color : i % 3 === 1 ? light : dark,
+        boulder(i ? 0.09 + random() * 0.09 : 0.27, random),
+        shade(),
         Math.cos(angle) * distance,
-        i ? (random() - 0.35) * 0.4 : 0,
+        0.1 + random() * 0.12 - distance * 0.3,
         Math.sin(angle) * distance,
       );
     }
-  }
   return kit.geometry();
 }

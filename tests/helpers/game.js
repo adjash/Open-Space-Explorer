@@ -16,6 +16,18 @@ vi.mock("three", async (importOriginal) => {
   return { ...(await importOriginal()), WebGLRenderer: FakeRenderer };
 });
 
+// Pictures don't load without a browser, and nothing is drawn.
+vi.mock("../../src/surfaces.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  loadSurfaces: async () => {},
+}));
+vi.mock("../../src/picture.js", () => ({
+  Picture: class {
+    draw() {}
+    setSimple() {}
+  },
+}));
+
 // A stand-in for 2D canvas drawing that accepts any call.
 const fakeCanvasContext = () =>
   new Proxy({}, { get: (target, name) => target[name] ?? (() => {}) });

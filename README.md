@@ -14,42 +14,42 @@ pnpm dev       # opens the game in your browser
 
 ## Controls
 
-| On foot | |
-| --- | --- |
-| Walk, run, jump | WASD, Shift, Space (hold for jetpack) |
-| Dig | Left mouse |
-| Talk, open shop, use pad | E |
-| Build or upgrade the launch pad | Hold B at the launch site |
-| Mole Taxi back to town (keeps 15% of your bag) | Hold R |
-| Field guide, star map | H, M |
+| On foot                                        |                                       |
+| ---------------------------------------------- | ------------------------------------- |
+| Walk, run, jump                                | WASD, Shift, Space (hold for jetpack) |
+| Dig                                            | Left mouse                            |
+| Talk, open shop, use pad                       | E                                     |
+| Build or upgrade the launch pad                | Hold B at the launch site             |
+| Mole Taxi back to town (keeps 15% of your bag) | Hold R                                |
+| Field guide, star map                          | H, M                                  |
 
-| Flying | |
-| --- | --- |
-| Tilt | WASD |
-| Engine on/off, drop boosters | X, Space |
-| Autopilot (once bought), speed up time | G, T |
-| Recover the rocket | Enter |
+| Flying                                 |          |
+| -------------------------------------- | -------- |
+| Tilt                                   | WASD     |
+| Engine on/off, drop boosters           | X, Space |
+| Autopilot (once bought), speed up time | G, T     |
+| Recover the rocket                     | Enter    |
 
 ### Xbox controller
 
 Plug it in or pair it, then press any button. On-screen prompts switch to match whatever you touched last.
 
-| On foot | |
-| --- | --- |
-| Walk, look, run | Left stick, right stick, hold LB or click the left stick |
-| Dig | RT |
-| Jump, jetpack | A |
-| Talk, open shop, use pad | X |
-| Build or upgrade the launch pad | Hold Y |
-| Mole Taxi | Hold D-pad down |
-| Field guide, star map | Menu, View |
+| On foot                         |                                                          |
+| ------------------------------- | -------------------------------------------------------- |
+| Walk, look, run                 | Left stick, right stick, hold LB or click the left stick |
+| Dig                             | RT                                                       |
+| Jump, jetpack                   | A                                                        |
+| Talk, open shop, use pad        | X                                                        |
+| Build or upgrade the launch pad | Hold Y                                                   |
+| Mole Taxi                       | Hold D-pad down                                          |
+| Field guide, star map           | Menu, View                                               |
 
-| Flying | |
-| --- | --- |
-| Tilt, zoom | Left stick, D-pad up and down |
-| Engine, drop boosters | X, A |
-| Autopilot, speed up time | Y, RB |
-| Recover the rocket | B |
+| Flying                   |                               |
+| ------------------------ | ----------------------------- |
+| Tilt, zoom               | Left stick, D-pad up and down |
+| Engine, drop boosters    | X, A                          |
+| Autopilot, speed up time | Y, RB                         |
+| Recover the rocket       | B                             |
 
 In menus: D-pad or left stick to move, A to pick, B to close, LB and RB to change tabs.
 
@@ -69,8 +69,11 @@ The [Docs](Docs/README.md) folder explains how to change colours, movement, obje
 src/data.js     all tuning: planets, ores, tools, gear, rocket parts, pads, goals and their hints
 src/terrain.js  diggable ground (density grid, surface nets) and ore veins
 src/flight.js   rocket physics, steering guide, autopilot, height estimate
-src/models.js   every model, sculpted in code from rounded shapes
-src/toon.js     cel shading, ink outlines, shape helpers, noise
+src/models.js   every model, built in code
+src/toon.js     inked materials, outlines, shape helpers, noise
+src/surfaces.js wood, rust, rock and grass textures
+src/picture.js  ink lines, corner shadows and colour grading on the finished frame
+src/swing.js    how the shovel and pickaxe move
 src/world.js    sky, ocean planet, clouds, plants, smoke
 src/gamepad.js  Xbox controller, and the button names shown in prompts
 src/ui.js       panels, HUD and hints
@@ -85,5 +88,6 @@ To add a planet, fill in one of the `soon` entries in `PLANETS` with the same fi
 ## Credits
 
 - [three.js](https://threejs.org), MIT
+- Textures: photos from [Poly Haven](https://polyhaven.com), CC0, with ink lines added (`public/textures/README.md`)
 - Sounds: SFX Kit by Wyzowl, CC0 (`public/sounds/LICENSE-CC0.txt`). Engine rumble is synthesised.
 - Fonts: Lilita One and Fredoka, SIL Open Font License
