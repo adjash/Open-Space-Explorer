@@ -18,6 +18,7 @@ import {
   Kit,
   addNoiseUniforms,
 } from "./toon.js";
+import { SolidBall } from "./solid.js";
 
 export const WORLD_SIZE = 192,
   HALF_WORLD = WORLD_SIZE / 2,
@@ -835,6 +836,12 @@ export class Ores {
   }
   key(point) {
     return gridKey(point.x >> 3, point.y >> 3, point.z >> 3);
+  }
+  /** Adds the lumps close to a point to a list of solid shapes. */
+  lumpsNear(point, found) {
+    for (const ore of this.near(point, 3))
+      found.push((ore.solid ??= new SolidBall(ore.pos, 0.55 * ore.size)));
+    return found;
   }
   near(point, radius) {
     const found = [],

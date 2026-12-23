@@ -146,6 +146,52 @@ describe("solid things", () => {
     hold(game, "KeyW", 5);
     expect(distanceFrom(target)).toBeGreaterThan(2.5);
   });
+  const walkAt = (target, angle, watch) => {
+    const x = target.x + Math.cos(angle) * 3.5,
+      z = target.z + Math.sin(angle) * 3.5;
+    standAt(x, z);
+    game.player.yaw = Math.atan2(x - target.x, z - target.z);
+    for (let i = 0; i < 20; i++) {
+      hold(game, "KeyW", 0.1);
+      watch();
+    }
+  };
+  test("the player never passes through a rock", () => {
+    const rocks = game.plants.kinds.rock.items
+      .filter(Boolean)
+      .map((rock) => rock.solid)
+      .sort((a, b) => b.scale - a.scale)
+      .slice(0, 6);
+    for (const rock of rocks)
+      for (const angle of [0, 2, 4])
+        walkAt(rock.position, angle, () => {
+          const waist = position();
+          waist.y += 0.9;
+          expect(rock.touch(waist, waist.clone())).toBeLessThanOrEqual(0);
+        });
+  });
+  test("a tall rock can be stood on", () => {
+    const rock = game.plants.kinds.rock.items
+      .filter(Boolean)
+      .map((item) => item.solid)
+      .sort((a, b) => b.scale - a.scale)[0];
+    game.player.pos.copy(rock.position).y += 3;
+    game.player.vel.set(0, 0, 0);
+    run(game, 1.5);
+    expect(game.player.ground).toBe(true);
+    expect(game.player.pos.y).toBeGreaterThan(rock.position.y + 0.8);
+  });
+  test("the player never passes through a lump of ore, until it is mined", () => {
+    const ore = game.ores.list.find((lump) => lump.onSurface && lump.hp > 0);
+    walkAt(ore.pos, 1, () =>
+      expect(position().distanceTo(ore.pos)).toBeGreaterThan(0.3),
+    );
+    expect(game.ores.lumpsNear(ore.pos, []).length).toBeGreaterThan(0);
+    const { hp } = ore;
+    ore.hp = 0;
+    expect(game.ores.lumpsNear(ore.pos, [])).not.toContain(ore.solid);
+    ore.hp = hp;
+  });
   test("the ground holds the player up everywhere on land", () => {
     for (const [x, z] of [
       [35, -20],
