@@ -25,6 +25,7 @@ vi.mock("../../src/picture.js", () => ({
   Picture: class {
     draw() {}
     setSimple() {}
+    async warmUp() {}
   },
 }));
 

@@ -136,15 +136,36 @@ export class Picture {
     this.renderer.setClearColor(0xffffff, 1);
     this.renderer.clear();
   }
+  // Gets everything ready behind the loading screen, hidden things too. Otherwise the game
+  // stops for a moment the first time a cave, a flame or a cloud comes into view.
+  async warmUp(scene, camera) {
+    const { renderer } = this,
+      before = [];
+    this.fit();
+    renderer.setRenderTarget(this.sceneTarget);
+    await renderer.compileAsync(scene, camera);
+    scene.traverse((object) => {
+      before.push([object, object.visible, object.frustumCulled]);
+      object.visible = true;
+      object.frustumCulled = false;
+    });
+    renderer.shadowMap.needsUpdate = true;
+    this.draw(scene, camera);
+    for (const [object, visible, frustumCulled] of before)
+      Object.assign(object, { visible, frustumCulled });
+  }
+  fit() {
+    const size = this.renderer.getDrawingBufferSize(this.uniforms.uSize.value);
+    if (!size.equals(this.size)) this.resize(size.x, size.y);
+  }
   fill(material, target) {
     this.screen.material = material;
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.scene, this.camera);
   }
   draw(scene, camera) {
-    const { renderer, uniforms } = this,
-      size = renderer.getDrawingBufferSize(uniforms.uSize.value);
-    if (!size.equals(this.size)) this.resize(size.x, size.y);
+    const { renderer, uniforms } = this;
+    this.fit();
     renderer.setRenderTarget(this.sceneTarget);
     renderer.render(scene, camera);
     uniforms.uScene.value = this.sceneTarget.texture;

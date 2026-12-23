@@ -73,6 +73,7 @@ src/models.js   every model, built in code
 src/toon.js     inked materials, outlines, shape helpers, noise
 src/surfaces.js wood, rust, rock and grass textures
 src/picture.js  ink lines, corner shadows and colour grading on the finished frame
+src/pacing.js   keeps the time between frames even on fast screens
 src/swing.js    how the shovel and pickaxe move
 src/world.js    sky, ocean planet, clouds, plants, smoke
 src/gamepad.js  Xbox controller, and the button names shown in prompts
