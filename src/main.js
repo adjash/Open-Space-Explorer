@@ -22,6 +22,9 @@ import {
   lerp,
   smoothstep,
 } from "./toon.js";
+import { loadSurfaces } from "./surfaces.js";
+import { canSwing, swingPose, isCarrying } from "./swing.js";
+import { Picture } from "./picture.js";
 import { Terrain, Ores, SITES, HALF_WORLD } from "./terrain.js";
 import * as models from "./models.js";
 import { Sky, Scenery, Puffs, SUN } from "./world.js";
@@ -71,6 +74,8 @@ const newSave = () => ({
   ore: [],
 });
 
+const DAY_FOG = 0xd9c19a; // matches the horizon colour of the sky in world.js
+
 class Game {
   constructor() {
     this.planet = PLANETS.home;
@@ -81,25 +86,26 @@ class Game {
     this.time = 0;
     this.renderer = new THREE.WebGLRenderer({
       canvas: findElement("#view"),
-      antialias: true,
+      antialias: false, // Picture smooths the edges instead
       powerPreference: "high-performance",
     });
     this.renderer.info.autoReset = true;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.picture = new Picture(this.renderer);
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xaee6ff, 90, 420);
+    this.scene.fog = new THREE.Fog(DAY_FOG, 90, 420);
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.06, 40000);
     this.camera.rotation.order = "YXZ";
     this.scene.add(this.camera);
-    this.sun = new THREE.DirectionalLight(0xfff0cf, 2.75);
+    this.sun = new THREE.DirectionalLight(0xffd6a0, 3.9);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.normalBias = 0.1;
     this.sun.shadow.bias = -0.0004;
     this.scene.add(this.sun, this.sun.target);
     this.shadowBox(48);
-    this.hemi = new THREE.HemisphereLight(0xcfeaff, 0xa89ad0, 1.75);
+    this.hemi = new THREE.HemisphereLight(0xb4d3e4, 0x7d5c44, 1.7);
     this.scene.add(this.hemi);
     this.lamp = new THREE.PointLight(0xffe2ae, 3, 14, 0.55);
     this.camera.add(this.lamp);
@@ -115,6 +121,7 @@ class Game {
       bob: 0,
     };
     this.swing = 1;
+    this.swingResult = "miss";
     this.dig = 0;
     this.flyers = [];
     this.ui = new UI(this);
@@ -145,6 +152,7 @@ class Game {
           : Math.min(screenRatio, 1.5);
     this.slowTime = this.smoothTime = 0;
     this.renderer.setPixelRatio(this.pixelRatio);
+    this.picture.setSimple(quality === "fast");
   }
   tune(frameTime) {
     if (this.state.gfx !== "auto" || frameTime > 200) return;
@@ -155,6 +163,7 @@ class Game {
       this.averageFrameTime < 17.5 ? this.smoothTime + frameTime : 0;
     if (this.slowTime > 900 && this.pixelRatio > 0.7) {
       this.pixelRatio = Math.max(0.7, this.pixelRatio * 0.82);
+      if (this.pixelRatio < 1) this.picture.setSimple(true);
       this.dropped = true;
     } else if (
       this.smoothTime > 6000 &&
@@ -201,6 +210,9 @@ class Game {
       return new Promise((resolve) => setTimeout(resolve));
     };
     await showProgress(0.05);
+    await loadSurfaces().catch((error) =>
+      console.warn("Playing without surface textures", error),
+    );
     const terrain = (this.terrain = new Terrain(this.scene, this.planet));
     await showProgress(0.35);
     this.ores = new Ores(this.scene, terrain);
@@ -877,12 +889,14 @@ class Game {
       this.tool.userData.spin.rotateY(dt * 25);
     if (!this.mouse || this.swing < 1) return;
     this.swing = 0;
+    this.swingResult = "miss";
     const treeHit = this.plants.chop(
       eye,
       aim,
       Math.min(2.6, hit ? hit.distance : 9),
     );
     if (treeHit) {
+      this.swingResult = "clank";
       audio.play(treeHit.down ? "whoosh" : "stone2", 0.5, 0.7);
       this.puffs.burst(
         treeHit.point,
@@ -912,6 +926,7 @@ class Game {
         );
     }
     if (oreHit) {
+      this.swingResult = "clank";
       const item = ITEMS[oreHit.ore.type],
         ore = oreHit.ore;
       ore.hp -= tool.damage;
@@ -962,6 +977,7 @@ class Game {
       .clone()
       .addScaledVector(aim, tool.radius * 0.35);
     if (!this.terrain.canDig(digPoint)) {
+      this.swingResult = "clank";
       audio.play("clank", 0.4);
       crosshair.className = "no";
       if (this.terrain.isProtected(digPoint.x, digPoint.z))
@@ -984,6 +1000,7 @@ class Game {
       digRadius =
         tool.radius * (layer.power === tool.power && tool.power < 4 ? 0.85 : 1);
     if (layer.power > tool.power) {
+      this.swingResult = "clank";
       audio.play("clank", 0.6);
       crosshair.className = "no";
       this.puffs.burst(groundHit.point, 3, 0xffe36b, 4, 0.03, 0.25);
@@ -997,6 +1014,8 @@ class Game {
         this.warn = [`Too hard. Needs the ${need.name}`, this.time + 1.2];
       return;
     }
+    this.swingResult = "dig";
+    this.tool.userData.load?.material.color.set(layer.color);
     const removed = this.terrain.carve(
       digPoint.x,
       digPoint.y,
@@ -1930,31 +1949,41 @@ class Game {
     this.lamp.intensity = lamp.power * this.caveAmount;
     this.lamp.distance = lamp.range;
     this.scene.fog.color
-      .set(0xaee6ff)
-      .lerp(new THREE.Color(0x120a22), this.caveAmount);
+      .set(DAY_FOG)
+      .lerp(new THREE.Color(0x1a130f), this.caveAmount);
     this.scene.fog.near = lerp(90 + altitude * 6, 8, this.caveAmount);
     this.scene.fog.far = lerp(420 + altitude * 16, 46, this.caveAmount);
-    this.hemi.intensity = lerp(1.75, 0.9, smoothstep(2500, 6000, altitude));
+    this.hemi.intensity = lerp(1.7, 0.9, smoothstep(2500, 6000, altitude));
     if (this.tool) {
       const tool = this.tool,
-        swingLeft = 1 - this.swing,
-        swingAmount = Math.sin(swingLeft * Math.PI),
-        powered = this.state.gear.tool >= 2,
-        bob = Math.sin(player.bob * 2.7) * 0.012;
+        toolId = TOOLS[this.state.gear.tool].id,
+        sway = Math.sin(player.bob * 1.35) * 0.012,
+        bob =
+          Math.sin(player.bob * 2.7) * 0.012 +
+          Math.sin(this.time * 1.6) * 0.004;
       tool.visible = this.mode === "walk";
       tool.scale.setScalar(0.82);
-      tool.position.set(
-        0.44 + Math.sin(player.bob * 1.35) * 0.012,
-        -0.46 + bob + (powered ? 0 : swingAmount * 0.06),
-        -0.52 -
-          (powered ? 0 : swingAmount * 0.2) +
-          (powered && this.mouse ? Math.random() * 0.018 : 0),
+      this.readiness = lerp(
+        this.readiness || 0,
+        this.mouse ? 1 : 0,
+        1 - Math.exp(-9 * dt),
       );
-      tool.rotation.set(
-        powered ? 0.08 : 0.1 - swingAmount * 0.85,
-        powered ? 0.12 : 0.22,
-        powered ? 0 : 0.12,
-      );
+      if (canSwing(toolId)) {
+        const [right, up, forward, tipUp, turnLeft, roll] = swingPose(
+          toolId,
+          this.swing,
+          this.swingResult,
+          this.readiness,
+        );
+        tool.position.set(right + sway, up + bob, -forward);
+        tool.rotation.set(tipUp, turnLeft, roll, "YXZ");
+        const { load } = tool.userData;
+        if (load) load.visible = isCarrying(this.swing, this.swingResult);
+      } else {
+        const shake = this.mouse ? Math.random() * 0.018 : 0;
+        tool.position.set(0.36 + sway, -0.4 + bob, -0.52 + shake);
+        tool.rotation.set(0.08, 0.12, 0);
+      }
     }
     for (const building of [this.forge, this.shop])
       if (building) {
@@ -1984,7 +2013,7 @@ class Game {
           0.06 * Math.sin(this.time * 31);
       forgeInfo.fire[0].scale.setScalar(flicker);
       forgeInfo.fire[1].scale.setScalar(2 - flicker);
-      forgeInfo.light.intensity = 26 * flicker;
+      forgeInfo.light.intensity = 15 * flicker;
       if (
         !flying &&
         (this.chimneyTimer = (this.chimneyTimer || 0) + dt) > 0.42
@@ -2008,7 +2037,7 @@ class Game {
         camera.position.z,
       ),
     );
-    if (altitude < 3000) this.plants?.update(dt);
+    if (altitude < 3000) this.plants?.update(dt, altitude);
     this.plants?.place(camera.position);
     this.sky?.update(camera);
     this.ores?.update(
@@ -2047,7 +2076,7 @@ class Game {
       shadowMap.needsUpdate = true;
       (this.lastShadowTarget ??= new Vector3()).copy(shadowTarget);
     }
-    if (draw) this.renderer.render(this.scene, camera);
+    if (draw) this.picture.draw(this.scene, camera);
   }
 }
 

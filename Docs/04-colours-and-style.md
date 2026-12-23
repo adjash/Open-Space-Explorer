@@ -100,15 +100,15 @@ In this code, whole numbers need a dot: write `1.`, not `1`.
 
 In `buildMaterial()` in `src/terrain.js`:
 
-| Part                         | Find                                         |
-| ---------------------------- | -------------------------------------------- |
-| Grass, dark and mid green    | `vec3 grass = mix(`                          |
-| Grass, light patches         | `grass = mix(grass, vec3(.33,.70,.13)`       |
-| Sand                         | `vec3 sand = mix(`                           |
-| Paths                        | `vec3 pathc = mix(` and `pathc = mix(pathc,` |
-| Edge of paths                | `vec3(.55,.36,.2)`                           |
-| Glowing specks deep down     | `vec3(.25, .95, .85) * glow`                 |
-| Dirt, stone and other layers | `color` in `layers` in `data.js`             |
+| Part                         | Find                                   |
+| ---------------------------- | -------------------------------------- |
+| Grass, dark and mid green    | `vec3 grass = mix(`                    |
+| Grass, light patches         | `grass = mix(grass, vec3(.33,.70,.13)` |
+| Sand                         | `vec3 sand = mix(`                     |
+| Paths                        | `vec3 pathc = mix(`                    |
+| Edge of paths                | `vec3(.55,.36,.2)`                     |
+| Glowing specks deep down     | `vec3(.25, .95, .85) * glow`           |
+| Dirt, stone and other layers | `color` in `layers` in `data.js`       |
 
 Example: autumn grass. In `src/terrain.js`, find:
 
@@ -138,18 +138,19 @@ Grass blades, bushes and trees have their own colours in `scenery` at the bottom
 
 ## Sky, sea and light
 
-| Part                          | Where                                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Daytime sky                   | `vec3 day = mix(` in `world.js`: first colour at the horizon, second overhead                          |
-| Space                         | `vec3 nt = mix(` in `world.js`                                                                         |
-| Sun                           | `vec3(1.,.87,.3)` in `world.js`                                                                        |
-| Sea, deep to shallow          | `vec3 deep =`, `mid =`, `sh =` in `world.js`                                                           |
-| Cloud shading                 | `emissive: 0xbfe3ff` and outline `0x7fb8ea` in `world.js`                                              |
-| Sunlight colour and strength  | `new THREE.DirectionalLight(0xfff0cf, 2.75)` in `main.js`                                              |
-| Fill light                    | `new THREE.HemisphereLight(0xcfeaff, 0xa89ad0, 1.75)` in `main.js` (strength is also set in `frame()`) |
-| Sun direction                 | `SUN` in `world.js`                                                                                    |
-| Fog, which hides the distance | `0xaee6ff` in `main.js`, in **two** places                                                             |
-| Darkness in caves             | `0x120a22` in `main.js`                                                                                |
+| Part                          | Where                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Daytime sky                   | `vec3 day = mix(` in `world.js`: first colour at the horizon, second above it                         |
+| Clouds seen from the ground   | `vec3 clouds(` in `world.js`: shaded, middle and sunlit colours                                       |
+| Clouds you fly past           | `emissive: 0xc9bda6` in `world.js`                                                                    |
+| Space                         | `vec3 nt = mix(` in `world.js`                                                                        |
+| Sun                           | `vec3(1.,.87,.3)` in `world.js`                                                                       |
+| Sea, deep to shallow          | `vec3 deep =`, `mid =`, `sh =` in `world.js`                                                          |
+| Sunlight colour and strength  | `new THREE.DirectionalLight(0xffd6a0, 3.9)` in `main.js`                                              |
+| Fill light                    | `new THREE.HemisphereLight(0xb4d3e4, 0x7d5c44, 1.7)` in `main.js` (strength is also set in `frame()`) |
+| Sun direction                 | `SUN` in `world.js`                                                                                   |
+| Fog, which hides the distance | `DAY_FOG` in `main.js`                                                                                |
+| Darkness in caves             | `0x1a130f` in `main.js`                                                                               |
 
 If you change the horizon colour, change the fog to match, or the sea and hills will show an edge.
 
@@ -157,16 +158,34 @@ If you change the horizon colour, change the fog to match, or the sea and hills 
 
 `src/models.js` starts with shared colours: `WOOD`, `METAL`, `RED`, `YELLOW`, `BLUE`, `TEAL`, `CREAM` and more. Changing one recolours everything that uses it. Other colours are written next to each shape, such as `0xef6a50` for the Forge roof.
 
-## The cartoon look
+## The inked look
 
-All in `src/toon.js`:
+| To change                     | Edit                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| Outline thickness on models   | `inkMaterial(width = 2.2` in `toon.js`                                               |
+| Outline colour                | `INK` in `toon.js`                                                                   |
+| Lines where things overlap    | `mix(1.1, 3.,` in `picture.js`: thinnest and thickest                                |
+| Pencil strokes in dark places | `* .7);` at the end of the `c = mix(c, c * .42, stroke` line in `picture.js`         |
+| Shadows in corners            | `vec3(.26, .22, .28)` in `picture.js`. Closer to 1 is lighter                        |
+| Overall contrast              | `.5 - .3 * uCave` in `picture.js`                                                    |
+| Warm light and cool shade     | The two `vec3` values on the line after it                                           |
+| Dark corners of the screen    | `dot(middle, middle) * .5` in `picture.js`                                           |
+| How stepped the light is      | `0.35 * steps + 0.65 * natural` in `toon.js`. More `steps` looks more like a cartoon |
+| How rusty painted metal is    | `smoothstep(.17, .4,` in `surfaces.js`. Lower numbers mean more rust                 |
+| How sharp box edges are       | `radius * 0.45` in `roundedBox()` in `toon.js`                                       |
 
-| To change               | Edit                                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Outline thickness       | `inkMaterial(width = 2.2`                                                                                  |
-| Outline colour          | `INK` (and `--ink` in CSS, and `#2a1f3d` in `signTexture()`)                                               |
-| Shading steps           | The numbers `0.1`, `0.42` and `0.48` in `SHADE_RAMP`: shadow, mid tone and full light. Keep the total at 1 |
-| How sharp the steps are | The pairs `0.44, 0.5` and `0.66, 0.72` in the same place. Wider pairs are softer                           |
-| Bright edge on shapes   | `* .35` on the line starting `outgoingLight += diffuseColor.rgb`                                           |
+Example: a cleaner world with less rust. In `src/surfaces.js`, find:
 
-Use `toonMaterial({ color })` for new materials, so they match everything else.
+```text
+float chips = smoothstep(.17, .4,
+```
+
+Replace with:
+
+```text
+float chips = smoothstep(.27, .5,
+```
+
+**Textures.** Each file in `public/textures/` is 1024 wide and 2048 tall: the photo on top, and its ink lines in white on black underneath. Replace a file to change a surface. Edges must match up, because the picture repeats.
+
+Use `toonMaterial({ vertexColors: true })` for new materials, so they match everything else.

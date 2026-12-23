@@ -8,15 +8,19 @@ import {
   inkMaterial,
   INK_MATERIAL,
   TOON_MATERIAL,
-  ball,
+  boulder,
   addSmoothNormals,
   seededRandom,
   addNoiseUniforms,
 } from "./toon.js";
+import { LEAF_TEXTURE } from "./surfaces.js";
 import { WORLD_SIZE, HALF_WORLD, NOISE_GLSL, SITES } from "./terrain.js";
 import { scenery } from "./models.js";
 
-export const SUN = new Vector3(0.55, 0.72, 0.42).normalize();
+export const SUN = new Vector3(-0.62, 0.5, 0.6).normalize();
+
+const TO_LINEAR =
+  "vec3 toLinear(vec3 c){ return mix(c/12.92, pow((c+.055)/1.055, vec3(2.4)), step(.04045, c)); }";
 
 export class Sky {
   constructor(scene, terrain) {
@@ -41,9 +45,19 @@ export class Sky {
         uniforms: this.uniforms,
         vertexShader:
           "varying vec3 vD; void main(){ vD = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); q.z = 0.; gl_Position = q; }",
-        fragmentShader: `varying vec3 vD; uniform float uAlt, uTime, uCave; uniform vec3 uUp, uSun;\n${NOISE_GLSL}
+        fragmentShader: `varying vec3 vD; uniform float uAlt, uTime, uCave; uniform vec3 uUp, uSun;\n${NOISE_GLSL}\n${TO_LINEAR}
+        float billow(vec3 p){ float total = 0., strength = .5; for(int i=0;i<5;i++){ total += strength*(n3(p+uTime*.004)+.5); p = p*2.03+7.3; strength *= .5; } return total; }
+        // inked clouds: sunlit tops, grey undersides with pencil strokes
+        vec3 clouds(vec3 d, vec3 sky, float amount){ if(amount < .01) return sky;
+          vec3 p = vec3(d.x*2.6, d.y*7.5, d.z*2.6)/max(length(d.xz), .35)*vec3(1., .75, 1.) + 3.; p += .35*(billow(p*2.)-.5);
+          float thick = billow(p), toSun = billow(p + uSun*vec3(.14,.34,.14));
+          float cover = smoothstep(.51, .60, thick*(.84+.36*smoothstep(0.,.22,d.y)*smoothstep(.95,.35,d.y))), lit = clamp((thick-toSun)*4.2+.55, 0., 1.);
+          vec3 c = mix(vec3(.46,.51,.56), vec3(.86,.76,.62), smoothstep(.2,.5,lit)); c = mix(c, vec3(1.,.95,.84), smoothstep(.52,.72,lit));
+          float edge = smoothstep(.08,.45,cover)*(1.-smoothstep(.45,.95,cover)), stroke = smoothstep(.38,.5,abs(fract((d.x+d.y*1.4)*46.+n3(d*30.)*.5)-.5))*smoothstep(.42,.2,lit)*cover;
+          c = mix(sky, c, cover); c = mix(c, vec3(.13,.15,.20), edge*.25); c = mix(c, vec3(.2,.25,.32), stroke*.2); return mix(sky, c, amount); }
         void main(){ vec3 d = normalize(vD); float sp = smoothstep(1800., 5600., uAlt), h = dot(d, uUp) + sp * .35;
-        vec3 day = mix(vec3(.62,.90,1.), vec3(.16,.55,.95), smoothstep(-.02, .55, h)); day = mix(day, vec3(.07,.30,.78), smoothstep(400., 3500., uAlt) * smoothstep(-.1, .5, h));
+        vec3 day = mix(vec3(.90,.80,.63), vec3(.44,.68,.72), smoothstep(-.02, .24, h)); day = mix(day, vec3(.11,.35,.50), smoothstep(.18, .75, h)); day = mix(day, mix(vec3(.66,.78,.80), vec3(.11,.35,.52), smoothstep(-.05, .5, h)), smoothstep(150., 900., uAlt)); day = mix(day, vec3(.05,.20,.42), smoothstep(400., 3500., uAlt) * smoothstep(-.1, .5, h));
+        day = clouds(d, day, (1. - smoothstep(300., 1500., uAlt)) * smoothstep(.02, .12, d.y));
         vec3 nt = mix(vec3(.075,.045,.19), vec3(.03,.018,.10), smoothstep(-.2,.9,h)); float neb = smoothstep(.02,.3, n3(d*2.2)+.5*n3(d*5.)); nt += vec3(.16,.05,.26)*neb*.55 + vec3(.0,.10,.16)*smoothstep(.05,.3,n3(d*3.+9.))*.5;
         vec3 c = mix(day, vec3(.13,.13,.46), smoothstep(0., .5, sp)); c = mix(c, nt, smoothstep(.3, .95, sp));
         if (sp > .01) { vec3 s = cells(d*26.); float st = step(s.z,.42) * (1.-smoothstep(.05+.16*s.z,.065+.18*s.z,s.x)); vec3 s2 = cells(d*80.+4.); st += step(s2.z,.32)*(1.-smoothstep(.09,.13,s2.x))*.8; c += vec3(1.,.96,.85)*st*sp*(.75+.25*sin(uTime*2.+s.z*90.)); }
@@ -51,10 +65,10 @@ export class Sky {
         vec3 md = normalize(vec3(-.62,.5,-.6)); float m = acos(clamp(dot(d,md),-1.,1.)); vec3 q = d*20.; float cr = m < .1 ? 1.-smoothstep(.3,.33,pebbles(q+3.).r) : 0.;
         vec3 mc = mix(vec3(.97,.93,.80), vec3(.80,.74,.62), cr); mc *= dot(normalize(d-md*cos(m)+vec3(1e-5)), normalize(uSun-md*dot(uSun,md)))*m > .018 ? 1.04 : .9;
         c = mix(c, vec3(.17,.12,.25), smoothstep(.0935,.0925,m)*sp); c = mix(c, mix(mix(c,mc,.55), mc, sp), smoothstep(.0905,.0895,m));
-        c = mix(c, vec3(.05,.03,.09), uCave * .9);
-        gl_FragColor = vec4(c,1.); }`,
+        c = mix(c, vec3(.05,.04,.03), uCave * .9);
+        gl_FragColor = vec4(toLinear(c),1.); }`,
       }),
-    ); // colours are written straight to the screen
+    ); // colours are written as they look on screen, then converted
     this.dome.frustumCulled = false;
     this.dome.renderOrder = -10;
     scene.add(this.dome);
@@ -101,15 +115,15 @@ export class Sky {
         uniforms: this.uniforms,
         vertexShader:
           "varying vec3 vP; varying float vDist; void main(){ vP = position; vec4 m = modelViewMatrix*vec4(position,1.); vDist = length(m.xyz); gl_Position = projectionMatrix*m; }",
-        fragmentShader: `varying vec3 vP; varying float vDist; uniform sampler2D uMap; uniform float uTime, uAlt, uCave; uniform vec3 uC, uSun;\n${NOISE_GLSL}
+        fragmentShader: `varying vec3 vP; varying float vDist; uniform sampler2D uMap; uniform float uTime, uAlt, uCave; uniform vec3 uC, uSun;\n${NOISE_GLSL}\n${TO_LINEAR}
         float fb(vec3 p){ return n3(p)+.5*n3(p*2.1)+.25*n3(p*4.3)+.12*n3(p*8.7); }
         void main(){ vec3 dir = normalize(vP-uC); float far = smoothstep(250., 1400., vDist);
           vec2 uv = (vP.xz+${HALF_WORLD.toFixed(1)}+.5)/${(WORLD_SIZE + 1).toFixed(1)}; float h = -7.; bool isl = uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.; if(isl) h = texture2D(uMap,uv).r; if(h>.5) discard;
           float w = n3(vec3(vP.xz*.10,uTime*.12)), w2 = n3(vec3(vP.xz*.33+uTime*.1,uTime*.25));
-          vec3 deep = vec3(.07,.44,.80), mid = vec3(.10,.60,.88), sh = vec3(.22,.83,.86);
-          vec3 c = mix(deep, mid, smoothstep(-5.6,-5.4,h+w*2.)*.6); c = mix(c, sh, smoothstep(-2.7,-2.5,h+w*1.4)); c = mix(c, vec3(.48,.95,.88), smoothstep(-1.1,-1.,h+w2*.5));
-          if (far < 1.) { float line = 1.-smoothstep(.05,.1,pebbles(vec3(vP.xz*.16+w*.8, uTime*.18)).b); c = mix(c, c*1.17+.03, line*(1.-far)*.75); }
-          float f1 = h + .16*sin(uTime*1.1+w*6.) + w2*.3; c = mix(c, vec3(1.), smoothstep(-.42,-.36,f1)); float f2 = h+.95+.22*sin(uTime*.9+w*8.)+w2*.55; c = mix(c, vec3(1.), .75*smoothstep(.1,.06,abs(f2))*step(-1.6,h));
+          vec3 deep = vec3(.06,.27,.38), mid = vec3(.09,.38,.47), sh = vec3(.25,.60,.60);
+          vec3 c = mix(deep, mid, smoothstep(-5.6,-5.4,h+w*2.)*.6); c = mix(c, sh, smoothstep(-2.7,-2.5,h+w*1.4)); c = mix(c, vec3(.52,.76,.68), smoothstep(-1.1,-1.,h+w2*.5));
+          if (far < 1.) { float line = 1.-smoothstep(.05,.1,pebbles(vec3(vP.xz*.16+w*.8, uTime*.18)).b); c = mix(c, c*.62, line*(1.-far)*.5); }
+          float f1 = h + .16*sin(uTime*1.1+w*6.) + w2*.3; c = mix(c, vec3(.95,.93,.86), smoothstep(-.42,-.36,f1)); float f2 = h+.95+.22*sin(uTime*.9+w*8.)+w2*.55; c = mix(c, vec3(1.), .75*smoothstep(.1,.06,abs(f2))*step(-1.6,h));
           // painted continents, only far from the island
           if (vDist > 500.) { float ang = acos(clamp(dir.y,-1.,1.)), away = smoothstep(.16,.30,ang), ld = fb(dir*3.1+11.) - (1.-away)*1.2 - .05;
           vec3 land = mix(vec3(.36,.75,.22), vec3(.24,.62,.22), step(.0,n3(dir*13.))); land = mix(land, vec3(.95,.80,.46), step(ld,.035)); land = mix(land, vec3(.62,.60,.74), step(.34,ld)); land = mix(land, vec3(1.), step(.92,abs(dir.y+.12*n3(dir*9.)))*step(ang,9.)*away);
@@ -117,8 +131,8 @@ export class Sky {
           float cl = fb(dir*4.6+vec3(uTime*.004,3.,0.))+.25*n3(dir*21.); float ca = smoothstep(700.,2600.,vDist)*smoothstep(500.,2200.,uAlt); c = mix(c, c*.72, smoothstep(.2,.21,fb((dir+uSun*.012)*4.6+vec3(uTime*.004,3.,0.))+.25*n3(dir*21.))*ca*.7); c = mix(c, vec3(1.), smoothstep(.21,.22,cl)*ca); }
           float sun = dot(dir,uSun); float sp = smoothstep(1500.,5000.,uAlt); c *= mix(1., mix(.32, 1., smoothstep(-.08,-.04,sun)*.55+smoothstep(.22,.26,sun)*.45), sp);
           vec3 V = normalize(cameraPosition-vP); float rim = pow(1.-max(dot(V,dir),0.),3.); c = mix(c, vec3(.55,.88,1.), rim*.75*sp);
-          float hz = 1.-exp(-pow(vDist/(260.+uAlt*2.6),2.)*.8); c = mix(c, vec3(.62,.90,1.), hz*(1.-sp));
-          gl_FragColor = vec4(c,1.); }`,
+          float hz = 1.-exp(-pow(vDist/(260.+uAlt*2.6),2.)*.8); c = mix(c, vec3(.80,.78,.67), hz*(1.-sp));
+          gl_FragColor = vec4(toLinear(c),1.); }`,
       }),
     );
     this.sea.frustumCulled = false;
@@ -150,6 +164,22 @@ export class Sky {
     this.halo.visible = uniforms.uAlt.value > 1500;
   }
 }
+
+// Leaves are pictures on flat cards, cut out where the picture is transparent.
+const LEAFY_MATERIAL = toonMaterial({
+  vertexColors: true,
+  map: LEAF_TEXTURE,
+  alphaTest: 0.45,
+  side: THREE.DoubleSide,
+});
+LEAFY_MATERIAL.defines = { ...LEAFY_MATERIAL.defines, LEAFY: "" };
+const LEAFY_SHADOW = new THREE.MeshDepthMaterial({
+  depthPacking: THREE.RGBADepthPacking,
+  map: LEAF_TEXTURE,
+  alphaTest: 0.45,
+  side: THREE.DoubleSide,
+});
+const DRY = new THREE.Color(1.5, 1.02, 0.72);
 
 export class Scenery {
   constructor(scene, terrain) {
@@ -198,12 +228,21 @@ export class Scenery {
           tilt.multiply(turn),
           scale.setScalar(minScale + random() * (maxScale - minScale)),
         );
+        // every plant is a slightly different shade, and some grass has dried out
+        const dry = random();
+        item.tint = new THREE.Color().setScalar(0.8 + random() * 0.4);
+        if (dry > 0.72) item.tint.multiply(DRY);
         items.push(item);
       }
       const lods = [1, 0.5].slice(0, detailRange ? 2 : 1).map((detail) => {
         const geometry = scenery[name](detail),
-          mesh = new THREE.InstancedMesh(geometry, TOON_MATERIAL, items.length);
-        mesh.castShadow = name !== "tuft" && name !== "flower";
+          mesh = new THREE.InstancedMesh(
+            geometry,
+            geometry.attributes.uv ? LEAFY_MATERIAL : TOON_MATERIAL,
+            items.length,
+          );
+        if (geometry.attributes.uv) mesh.customDepthMaterial = LEAFY_SHADOW;
+        mesh.castShadow = drawRange > 100;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
         scene.add(mesh);
@@ -238,7 +277,7 @@ export class Scenery {
         slope(x, z) > 0.8,
       0.85,
       1.5,
-      true,
+      false,
       0,
       26,
       999,
@@ -253,7 +292,7 @@ export class Scenery {
         slope(x, z) > 0.7,
       0.9,
       1.7,
-      true,
+      false,
       0,
       26,
       999,
@@ -277,7 +316,7 @@ export class Scenery {
         height > 2.4 && height < 13 && awayFromTown(x, z, 18, 11),
       0.7,
       1.3,
-      true,
+      false,
       0.6,
       20,
       999,
@@ -315,12 +354,23 @@ export class Scenery {
       0,
       42,
     );
+    plant(
+      "grass",
+      24000,
+      (x, z, height) => height > 2.3 && height < 13.5,
+      0.4,
+      1,
+      false,
+      0.9,
+      0,
+      30,
+    );
 
     const cloudGeometry = scenery.cloud(0.65),
       cloudMaterial = toonMaterial({
         vertexColors: true,
-        emissive: 0xbfe3ff,
-        emissiveIntensity: 0.42,
+        emissive: 0xc9bda6,
+        emissiveIntensity: 0.26,
         fog: false,
       }),
       cloudCount = 100;
@@ -331,7 +381,7 @@ export class Scenery {
     );
     const cloudOutline = new THREE.InstancedMesh(
       cloudGeometry,
-      inkMaterial(2, 0x7fb8ea),
+      inkMaterial(1.6, 0x54606c),
       cloudCount,
     );
     cloudOutline.instanceMatrix = this.cloud.instanceMatrix;
@@ -349,10 +399,13 @@ export class Scenery {
         speed: (0.6 + random()) / distance,
       });
     }
+    this.cloudOutline = cloudOutline;
     scene.add(this.cloud, cloudOutline);
     this.matrix = matrix;
   }
-  update(dt) {
+  update(dt, altitude = 0) {
+    // from the ground the painted sky has its own clouds
+    this.cloud.visible = this.cloudOutline.visible = altitude > 160;
     const rotation = new THREE.Quaternion(),
       scale = new Vector3(),
       position = new Vector3(),
@@ -392,12 +445,14 @@ export class Scenery {
           );
           if (distance > drawRange) continue;
           const level = detailRange && distance > detailRange ? 1 : 0;
+          lods[level][0].setColorAt(counts[level], item.tint);
           lods[level][0].setMatrixAt(counts[level]++, item.matrix);
         }
       lods.forEach(([mesh, outline], level) => {
         mesh.count = counts[level];
         if (outline) outline.count = counts[level];
         mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       });
     }
   }
@@ -419,7 +474,7 @@ export class Scenery {
           continue;
         items[i] = null;
         any = true;
-        if (kind !== "tuft") uprooted++;
+        if (kind !== "tuft" && kind !== "grass") uprooted++;
       }
     }
     if (any && this.at) this.place(this.at.clone(), true);
@@ -478,27 +533,29 @@ export class Scenery {
   }
 }
 
-// Round cartoon puffs: smoke, dust, chips, sparks and flying ore.
+// Round puffs of smoke and dust, and jagged chips that fall.
 export class Puffs {
   constructor(scene, limit = 420) {
-    const geometry = addSmoothNormals(new THREE.SphereGeometry(1, 12, 8));
     this.limit = limit;
     this.particles = [];
     this.free = 0;
-    this.mesh = new THREE.InstancedMesh(
-      geometry,
-      toonMaterial({
+    const material = toonMaterial({
         color: 0xffffff,
         emissive: 0xffffff,
-        emissiveIntensity: 0.12,
+        emissiveIntensity: 0.05,
       }),
-      limit,
-    );
-    this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-    this.outline = new THREE.InstancedMesh(geometry, inkMaterial(1.8), limit);
-    this.outline.instanceMatrix = this.mesh.instanceMatrix;
-    this.mesh.frustumCulled = this.outline.frustumCulled = false;
-    scene.add(this.mesh, this.outline);
+      outlineMaterial = inkMaterial(1.8);
+    const layer = (geometry) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, limit),
+        outline = new THREE.InstancedMesh(geometry, outlineMaterial, limit);
+      mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+      outline.instanceMatrix = mesh.instanceMatrix;
+      mesh.frustumCulled = outline.frustumCulled = false;
+      scene.add(mesh, outline);
+      return { mesh, outline, count: 0 };
+    };
+    this.puffs = layer(addSmoothNormals(new THREE.SphereGeometry(1, 12, 8)));
+    this.chips = layer(addSmoothNormals(boulder(1.2, seededRandom(3))));
     this.matrix = new THREE.Matrix4();
     this.color = new THREE.Color();
   }
@@ -559,6 +616,7 @@ export class Puffs {
       if (!dead) particles[alive++] = particle;
     }
     particles.length = alive;
+    this.puffs.count = this.chips.count = 0;
     for (let i = 0; i < alive; i++) {
       const particle = particles[i],
         progress = particle.age / particle.life,
@@ -570,11 +628,14 @@ export class Puffs {
               (1 + particle.grow * progress) *
               Math.sqrt(Math.max(0, 1 - progress ** 3)));
       this.matrix.makeScale(size, size, size).setPosition(particle.pos);
-      this.mesh.setMatrixAt(i, this.matrix);
-      this.mesh.setColorAt(i, this.color.set(particle.color));
+      const layer = particle.gravity || particle.home ? this.chips : this.puffs;
+      layer.mesh.setMatrixAt(layer.count, this.matrix);
+      layer.mesh.setColorAt(layer.count++, this.color.set(particle.color));
     }
-    this.mesh.count = this.outline.count = alive;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    for (const { mesh, outline, count } of [this.puffs, this.chips]) {
+      mesh.count = outline.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
   }
 }

@@ -113,11 +113,13 @@ if (id === "plasma") {
     .add(roundedBox(0.2, 0.2, 0.5, 0.07), RED, 0, 0.18, 0)
     .add(ball(0.07), 0x6ff5ff, 0, 0.18, -0.3)
     .add(roundedBox(0.07, 0.2, 0.09, 0.03), DARK, 0, 0.03, 0.1);
-  glove(0, 0.02, 0.13);
+  gripUpright([0, 0.02, 0.1], 1);
 }
 ```
 
-Tools are bought in list order. The third tool onwards counts as powered: it hums and shakes instead of swinging (`const powered` in `main.js`).
+Tools are bought in list order. The third tool onwards counts as powered: it hums (`const powered` in `main.js`).
+
+**How the shovel and pickaxe move** is in `src/swing.js`. `REST` is how they are held: right, up, forward, tip up, turn left and roll. `STROKES` lists the poses in a swing, starting with when each one happens, from 0 to 1. `dig` plays when soil comes loose, `clank` when the tool bounces off, and `miss` when it hits nothing. Tools that are not in that list shake instead.
 
 ## Add an upgrade
 
@@ -257,6 +259,6 @@ Changing `color`, `name` or `power` is a one-line change. If you change `to`, al
 
 - `smoothstep(4.96, 5.04, dd)`, `smoothstep(17.96, 18.04, dd)` and `smoothstep(31.96, 32.04, dd)` are the borders at 5, 18 and 32 m.
 - The line starting `float ln =` draws the dark line on each border.
-- `step(5., dd)`, `step(18., dd)` and `step(32., dd)` change the pebbles and glow.
+- `step(32., dd)` starts the glow.
 
 The drawing code expects exactly four layers.

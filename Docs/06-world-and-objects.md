@@ -2,7 +2,7 @@
 
 ## Build a model
 
-Models are made in code from rounded shapes, so they all share one style. A `Kit` collects shapes and joins them into one mesh with an outline:
+Models are made in code from simple shapes, so they all share one style. A `Kit` collects shapes and joins them into one mesh with an outline:
 
 ```js
 const kit = new Kit();
@@ -10,17 +10,23 @@ kit.add(shape, colour, x, y, z, turnX, turnY, turnZ); // position and turns are 
 return kit.mesh();
 ```
 
-| Shape                                        | Makes                                     |
-| -------------------------------------------- | ----------------------------------------- |
-| `roundedBox(width, height, depth, round)`    | Rounded box, centred                      |
-| `ball(radius, stretchX, stretchY, stretchZ)` | Ball or egg, centred                      |
-| `roundedCylinder(radius, height, topRadius)` | Cylinder or cone shape, standing on y = 0 |
-| `torus(radius, thickness)`                   | Flat ring                                 |
-| `tube([[x,y,z], ...], radius)`               | Bent pipe through points                  |
-| `lathe([[radius, height], ...])`             | Vase shape, spun round the middle         |
-| `slab([[x,y], ...], thickness)`              | Flat cut-out                              |
+| Shape                                        | Makes                                       |
+| -------------------------------------------- | ------------------------------------------- |
+| `roundedBox(width, height, depth, round)`    | Rounded box, centred                        |
+| `ball(radius, stretchX, stretchY, stretchZ)` | Ball or egg, centred                        |
+| `roundedCylinder(radius, height, topRadius)` | Cylinder or cone shape, standing on y = 0   |
+| `torus(radius, thickness)`                   | Flat ring                                   |
+| `tube([[x,y,z], ...], radius)`               | Bent pipe through points                    |
+| `lathe([[radius, height], ...])`             | Vase shape, spun round the middle           |
+| `slab([[x,y], ...], thickness)`              | Flat cut-out                                |
+| `boulder(radius, random)`                    | Chipped rock. `random` is `seededRandom(1)` |
+| `shard(radius, height)`                      | Crystal with a point                        |
 
-`person({ shirt, skin, hair, beard, cap, goggles, apron, glove })` makes a character. `sign(text, width, height, background, textColour, size)` makes a sign.
+**What it is made of.** The game guesses from the colour: browns are wood, greens leaves, greys stone, and the rest painted metal with rust. To choose, call `kit.madeOf("steel")` before adding shapes. It lasts until you change it, and `kit.madeOf()` goes back to guessing. The names are in `SURFACES` in `src/surfaces.js`: `plain`, `metal`, `wood`, `stone`, `leaf`, `cloth`, `steel` and `crystal`.
+
+`src/models.js` also has ready-made parts: `board`, `crate`, `bolts`, `corrugated` (roofing iron) and `limb` (arms and pipes).
+
+`person({ shirt, skin, hair, beard, cap, goggles, apron, glove, trousers, scarf })` makes a character. `sign(text, width, height, background, textColour, size)` makes a sign.
 
 **Using a model file instead.** Save a `.glb` in `public/models/` and load it with GLTFLoader ([three.js docs](https://threejs.org/docs/)) from `three/addons/loaders/GLTFLoader.js`. To match the style, give each mesh a `toonMaterial({ map: oldMaterial.map, color: oldMaterial.color })`. Outlines also need `addSmoothNormals(geometry)`. This route is not set up or tested in the game yet.
 

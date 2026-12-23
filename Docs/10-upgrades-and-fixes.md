@@ -17,22 +17,24 @@ The [cheats](01-getting-started.md#cheats-for-testing) make this quicker.
 ## Test your changes
 
 ```sh
-pnpm test          # runs everything once, in about 15 seconds
+pnpm test          # runs everything once, in about 20 seconds
 pnpm test:watch    # keeps running, and re-tests as you save files
 ```
 
 A failed test names the thing that broke, such as "the player can't walk through the Forge".
 
-| File in `tests/`  | What it checks                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `data.test.js`    | Ores, tools, parts and goals are complete                                              |
-| `toon.test.js`    | Maths, noise and shape helpers                                                         |
-| `terrain.test.js` | The island, digging, saving holes, ore                                                 |
-| `world.test.js`   | Plants, particles, sky                                                                 |
-| `flight.test.js`  | Rocket physics, and that the best rocket can still reach orbit                         |
-| `models.test.js`  | Every model builds and has a sensible size                                             |
-| `gamepad.test.js` | Controller buttons, sticks and menus                                                   |
-| `game.test.js`    | The whole game: walking, collision, digging, selling, buying, launching, orbit, saving |
+| File in `tests/`   | What it checks                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `data.test.js`     | Ores, tools, parts and goals are complete                                              |
+| `toon.test.js`     | Maths, noise and shape helpers                                                         |
+| `surfaces.test.js` | Materials, textures, rocks and crystals                                                |
+| `swing.test.js`    | Shovel and pickaxe movement                                                            |
+| `terrain.test.js`  | The island, digging, saving holes, ore                                                 |
+| `world.test.js`    | Plants, particles, sky                                                                 |
+| `flight.test.js`   | Rocket physics, and that the best rocket can still reach orbit                         |
+| `models.test.js`   | Every model builds and has a sensible size                                             |
+| `gamepad.test.js`  | Controller buttons, sticks and menus                                                   |
+| `game.test.js`     | The whole game: walking, collision, digging, selling, buying, launching, orbit, saving |
 
 The tests have no screen or speakers. They can't tell you that a colour is wrong, the ground turned white, a sound is missing or the game is slow, so still look at the game yourself.
 
@@ -68,7 +70,8 @@ pnpm test               # then pnpm dev, and run the checks above
 
 **three.js** often changes between versions, even small-looking ones. Read its [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) first. The game swaps pieces of three.js's own graphics code by name: search for `#include <` in `toon.js` and `terrain.js`. If three.js renames a piece, there is **no error**. The effect just disappears. After an update, compare these with the old version:
 
-- Shading is in clear steps, with a bright rim on shapes.
+- Wood, rust, stone and grass show their textures, and light looks slightly stepped.
+- Leaves have gaps between them, not solid squares.
 - Ground has grass, paths and coloured layers, not plain white.
 - Caves are dark, and glowcore specks shine.
 - Everything has an ink outline.

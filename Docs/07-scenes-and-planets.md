@@ -83,9 +83,9 @@ export class Room {
     this.vel = new Vector3();
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x3a3152);
-    const sun = new THREE.DirectionalLight(0xfff0cf, 2);
+    const sun = new THREE.DirectionalLight(0xffd6a0, 3);
     sun.position.set(3, 6, 4);
-    this.scene.add(sun, new THREE.HemisphereLight(0xcfeaff, 0xa89ad0, 1.6));
+    this.scene.add(sun, new THREE.HemisphereLight(0xb4d3e4, 0x7d5c44, 1.6));
     const kit = new Kit();
     kit.add(roundedBox(10, 0.4, 8, 0.1), 0xb9743c, 0, -0.2, 0); // floor
     for (const z of [-4, 4])
@@ -187,7 +187,7 @@ Add after it:
 if (this.mode === "room") {
   this.room.update(dt);
   if (draw && this.mode === "room")
-    this.renderer.render(this.room.scene, this.camera);
+    this.picture.draw(this.room.scene, this.camera);
   return;
 }
 ```
@@ -338,7 +338,7 @@ These parts are the same for every planet until you change them:
 | Island shape and sea    | `buildHeights()`                               | Raise `height` above 2 everywhere for no coast               |
 | Plants                  | `Scenery` in `world.js`                        | Give each planet its own list of `plant(...)` lines          |
 | Sky, sea and continents | `Sky` in `world.js`                            | Add planet colours as uniforms, as `uSun` does               |
-| Fog colour              | `0xaee6ff`, twice in `main.js`                 | Read from the planet                                         |
+| Fog colour              | `DAY_FOG` in `main.js`                         | Read from the planet                                         |
 | Buildings               | `load()` in `main.js`                          | Only add the Forge and shop on Pebble                        |
 | Sky darkening           | `smoothstep(1800., 5600., uAlt)` in `world.js` | Tie to `spaceAt`                                             |
 | "Space" label           | `5000` in `main.js`, several places            | Use `this.planet.spaceAt`                                    |
