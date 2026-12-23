@@ -2603,6 +2603,21 @@ function withLeaves(kit, clumps, count, size, color, random) {
     }
   return mergeGeometries([wood, ...cards]);
 }
+// The boulders that make up a rock. They are also what you bump into.
+export function rockLumps(detail = 1) {
+  const random = seededRandom(34),
+    faces = detail === 1 ? 2 : 1;
+  return [
+    [0, 0.3, 0, 0.95, 0x9c948c],
+    [0.8, 0.15, 0.25, 0.55, 0x877f78],
+    [-0.75, 0.1, 0.4, 0.4, 0xa89f94],
+  ].map(([x, y, z, radius, color]) => ({
+    geometry: boulder(radius, random, faces).scale(1.15, 0.85, 1),
+    color,
+    centre: [x, y, z],
+  }));
+}
+
 export const scenery = {
   tree(detail = 1) {
     const kit = new Kit("wood"),
@@ -2755,21 +2770,9 @@ export const scenery = {
     );
   },
   rock(detail = 1) {
-    const kit = new Kit("stone"),
-      random = seededRandom(34),
-      faces = detail === 1 ? 2 : 1;
-    for (const [x, y, z, radius, color] of [
-      [0, 0.3, 0, 0.95, 0x9c948c],
-      [0.8, 0.15, 0.25, 0.55, 0x877f78],
-      [-0.75, 0.1, 0.4, 0.4, 0xa89f94],
-    ])
-      kit.add(
-        boulder(radius, random, faces).scale(1.15, 0.85, 1),
-        color,
-        x,
-        y,
-        z,
-      );
+    const kit = new Kit("stone");
+    for (const { geometry, color, centre } of rockLumps(detail))
+      kit.add(geometry, color, ...centre);
     return kit.geometry();
   },
   flower(detail = 1) {

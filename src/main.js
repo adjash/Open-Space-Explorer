@@ -796,8 +796,33 @@ class Game {
   collide() {
     const player = this.player,
       terrain = this.terrain,
-      normal = new Vector3();
-    const probe = new Vector3(); // probe points around three body spheres; only truly solid ground counts, so thin leftovers never snag you
+      normal = new Vector3(),
+      solids = this.ores.lumpsNear(
+        player.pos,
+        this.plants.rocksNear(player.pos, []),
+      ),
+      shapeNormal = new Vector3();
+    // how deep a point is inside the ground, a rock or an ore lump, and the way out of it
+    let onShape = false;
+    const depthAt = (x, y, z, wayOut) => {
+      if (wayOut) onShape = false;
+      let deepest = terrain.density(x, y, z);
+      if (wayOut) terrain.normal(x, y, z, wayOut);
+      if (!solids.length) return deepest;
+      spot.set(x, y, z);
+      for (const shape of solids) {
+        const depth = shape.touch(spot, shapeNormal);
+        if (depth <= deepest || depth <= 0) continue;
+        deepest = depth;
+        if (wayOut) {
+          wayOut.copy(shapeNormal);
+          onShape = true;
+        }
+      }
+      return deepest;
+    };
+    const spot = new Vector3(),
+      probe = new Vector3(); // probe points around three body spheres; only truly solid ground counts, so thin leftovers never snag you
     for (const [sphereHeight, sphereRadius] of [
       [0.38, 0.38],
       [0.85, 0.34],
@@ -809,7 +834,7 @@ class Game {
         for (const direction of PROBE_DIRECTIONS) {
           probe.copy(direction).multiplyScalar(sphereRadius).add(player.pos);
           probe.y += sphereHeight;
-          const depth = terrain.density(probe.x, probe.y, probe.z);
+          const depth = depthAt(probe.x, probe.y, probe.z);
           if (depth > deepest) {
             deepest = depth;
             deepestDirection = direction;
@@ -821,16 +846,23 @@ class Game {
           .multiplyScalar(sphereRadius)
           .add(player.pos);
         probe.y += sphereHeight;
-        terrain.normal(probe.x, probe.y, probe.z, normal);
+        depthAt(probe.x, probe.y, probe.z, normal);
         const isFoot = sphereHeight < 0.5;
-        if (isFoot && normal.y > 0.45) {
-          player.pos.y += Math.min(deepest / normal.y, 0.25);
+        // a rock's sides are too steep to stroll up: step over low ones, jump onto tall ones
+        if (isFoot && normal.y > (onShape ? 0.7 : 0.45)) {
+          player.pos.y += Math.min(deepest / normal.y, onShape ? 0.1 : 0.25);
           player.ground = true;
           if (player.vel.y < 0) player.vel.y = 0;
         } else if (
           isFoot &&
-          terrain.density(probe.x, probe.y + 0.42, probe.z) <= 0 &&
-          terrain.density(player.pos.x, player.pos.y + 1.75, player.pos.z) <= 0
+          depthAt(probe.x, probe.y + 0.42, probe.z) <= 0 &&
+          (!onShape ||
+            depthAt(
+              probe.x - normal.x * 0.3,
+              probe.y + 0.42,
+              probe.z - normal.z * 0.3,
+            ) <= 0) &&
+          depthAt(player.pos.x, player.pos.y + 1.75, player.pos.z) <= 0
         ) {
           player.pos.y += 0.07;
           player.ground = true;
@@ -838,6 +870,8 @@ class Game {
         } else {
           if (normal.dot(deepestDirection) > 0)
             normal.copy(deepestDirection).negate();
+          // straight back, or leaning on a rock would lift the player up it
+          if (onShape && Math.abs(normal.y) < 0.7) normal.setY(0).normalize();
           player.pos.addScaledVector(normal, Math.min(deepest, 0.25));
           const intoSurface = player.vel.dot(normal);
           if (intoSurface < 0) player.vel.addScaledVector(normal, -intoSurface);
@@ -848,7 +882,7 @@ class Game {
       !player.ground &&
       player.vel.y <= 0 &&
       player.vel.y > -3 &&
-      terrain.density(player.pos.x, player.pos.y - 0.12, player.pos.z) > 0
+      depthAt(player.pos.x, player.pos.y - 0.12, player.pos.z) > 0
     )
       player.ground = true;
     const push = (x, z, radius) => {

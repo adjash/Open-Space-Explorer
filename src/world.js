@@ -15,7 +15,8 @@ import {
 } from "./toon.js";
 import { LEAF_TEXTURE } from "./surfaces.js";
 import { WORLD_SIZE, HALF_WORLD, NOISE_GLSL, SITES } from "./terrain.js";
-import { scenery } from "./models.js";
+import { scenery, rockLumps } from "./models.js";
+import { Lump, SolidModel } from "./solid.js";
 
 export const SUN = new Vector3(-0.62, 0.5, 0.6).normalize();
 
@@ -207,6 +208,7 @@ function packPlants(items) {
     patch.first = next;
     for (const index of patch.members) {
       items[index].matrix.toArray(matrices, next * 16);
+      items[index].slot = next;
       items[index].tint.toArray(tints, next * 3);
       delete items[index].matrix;
       delete items[index].tint;
@@ -419,6 +421,16 @@ export class Scenery {
       30,
     );
 
+    const { items: rocks, matrices } = this.kinds.rock,
+      lumps = rockLumps().map(
+        ({ geometry, centre }) => new Lump(geometry, centre),
+      );
+    for (const rock of rocks)
+      rock.solid = new SolidModel(
+        lumps,
+        new THREE.Matrix4().fromArray(matrices, rock.slot * 16),
+      );
+
     const cloudGeometry = scenery.cloud(0.65),
       cloudMaterial = toonMaterial({
         vertexColors: true,
@@ -602,6 +614,16 @@ export class Scenery {
     }
     return null;
   }
+  /** Adds the rocks close to a point to a list of solid shapes. */
+  rocksNear(point, found) {
+    const { items, patches } = this.kinds.rock;
+    for (const i of plantsNear(patches, point, 4)) {
+      const solid = items[i]?.solid;
+      if (solid && solid.position.distanceTo(point) < 4) found.push(solid);
+    }
+    return found;
+  }
+  // tree trunks
   solid(point, radius, push) {
     for (const kind of ["tree", "pine", "palm"])
       for (const item of this.kinds[kind].items)

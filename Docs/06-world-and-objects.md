@@ -100,7 +100,7 @@ if (this.scope) this.scope.rotation.y += dt * 0.2;
 
 ## Collision
 
-There is no physics engine. A model is **not** solid until you add it to `collide()` in `src/main.js`. The ground is always solid. Pick the simplest shape that fits:
+There is no physics engine. A model is **not** solid until you add it to `collide()` in `src/main.js`. The ground, rocks, ore lumps and tree trunks are already solid. Pick the simplest shape that fits:
 
 | Object                            | Use      | Existing example      |
 | --------------------------------- | -------- | --------------------- |
@@ -304,7 +304,7 @@ The values are:
 | `16`                    | Beyond this distance, use the simple version. 0 means one version only |
 | `90`                    | Beyond this distance, don't draw it                                    |
 
-Add new plants after the existing ones, so the others stay where they are. Only trees, pines and palms are solid. To make another plant solid, add its name to the list in `solid()`. To let the player chop it down, add it to the list in `chop()`.
+Add new plants after the existing ones, so the others stay where they are. Only trees, pines, palms and rocks are solid. To give another plant a solid trunk, add its name to the list in `solid()`. Rocks use their real shape instead, from `rockLumps()` in `models.js` and `src/solid.js`, so the player can also stand on them. To let the player chop it down, add it to the list in `chop()`.
 
 ## Change the island
 
