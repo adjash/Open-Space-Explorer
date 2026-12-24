@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import * as THREE from "three";
-import { SURFACES } from "../src/surfaces.js";
+import { SURFACES } from "../src/graphics/surfaces.js";
 import {
   Kit,
   ball,
   boulder,
-  seededRandom,
   shard,
   surfaceForColor,
-} from "../src/toon.js";
+} from "../src/graphics/shapes.js";
+import { seededRandom } from "../src/maths.js";
 
 const surfaceOf = (hex) => surfaceForColor(new THREE.Color(hex));
 
@@ -31,7 +31,7 @@ describe("surfaces", () => {
     expect(surface.getX(surface.count - 1)).toBe(SURFACES.steel);
   });
   test("every picture is in the project", () => {
-    const source = readFileSync("src/surfaces.js", "utf8"),
+    const source = readFileSync("src/graphics/surfaces.js", "utf8"),
       names = source.match(/TEXTURE_NAMES = \[([^\]]+)/)[1].match(/\w+/g);
     expect(names.length).toBe(10);
     for (const name of names)

@@ -17,11 +17,11 @@ vi.mock("three", async (importOriginal) => {
 });
 
 // Pictures don't load without a browser, and nothing is drawn.
-vi.mock("../../src/surfaces.js", async (importOriginal) => ({
+vi.mock("../../src/graphics/surfaces.js", async (importOriginal) => ({
   ...(await importOriginal()),
   loadSurfaces: async () => {},
 }));
-vi.mock("../../src/picture.js", () => ({
+vi.mock("../../src/graphics/picture.js", () => ({
   Picture: class {
     draw() {}
     setSimple() {}
@@ -47,7 +47,7 @@ export async function startGame(save) {
   localStorage.clear();
   if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 
-  const { audio } = await import("../../src/audio.js");
+  const { audio } = await import("../../src/interface/sound.js");
   audio.start = () => {};
   await import("../../src/main.js");
   const game = window.game;

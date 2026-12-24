@@ -3,8 +3,8 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { Box3, Vector3 } from "three";
 import { PADS, PLANETS, TOOLS } from "../src/data.js";
-import * as models from "../src/models.js";
-import { oreGeometry } from "../src/terrain.js";
+import * as models from "../src/models/index.js";
+import { oreGeometry } from "../src/world/ores.js";
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = () =>

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { ShaderChunk, ShaderLib } from "three";
-import "../src/surfaces.js";
-import { addCode, glslNumber } from "../src/shaders.js";
+import "../src/graphics/surfaces.js";
+import { addCode, glslNumber } from "../src/graphics/shaders.js";
 
-const files = import.meta.glob("../src/shaders/*", {
+const files = import.meta.glob("../src/graphics/shaders/*", {
   query: "?raw",
   import: "default",
   eager: true,
