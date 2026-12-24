@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Scene, Vector3 } from "three";
 import { ITEMS, PLANETS } from "../src/data.js";
-import { Ores, SITES, Terrain } from "../src/terrain.js";
+import { Ores } from "../src/world/ores.js";
+import { SITES, Terrain } from "../src/world/terrain.js";
 
 let scene, terrain;
 const freshTerrain = () => new Terrain(new Scene(), PLANETS.home);

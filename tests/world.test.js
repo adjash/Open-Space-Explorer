@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { Scene, Vector3 } from "three";
 import { PLANETS } from "../src/data.js";
-import { SITES, Terrain } from "../src/terrain.js";
-import { Puffs, Scenery, Sky } from "../src/world.js";
+import { SITES, Terrain } from "../src/world/terrain.js";
+import { Puffs } from "../src/world/particles.js";
+import { Scenery } from "../src/world/scenery.js";
+import { Sky } from "../src/world/sky.js";
 
 describe("plants", () => {
   let plants, terrain;
