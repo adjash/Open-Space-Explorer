@@ -19,6 +19,11 @@ import {
   addNoiseUniforms,
 } from "./toon.js";
 import { SolidBall } from "./solid.js";
+import { addCode, glslNumber } from "./shaders.js";
+import ground from "./shaders/ground.frag.glsl?raw";
+import groundVertex from "./shaders/ground.vert.glsl?raw";
+import sparkleVertex from "./shaders/sparkle.vert?raw";
+import sparkleFragment from "./shaders/sparkle.frag?raw";
 
 export const WORLD_SIZE = 192,
   HALF_WORLD = WORLD_SIZE / 2,
@@ -531,7 +536,7 @@ export class Terrain {
       "normal",
       new THREE.Float32BufferAttribute(normals, 3),
     );
-    geometry.setAttribute("dep", new THREE.Float32BufferAttribute(depths, 1));
+    geometry.setAttribute("depth", new THREE.Float32BufferAttribute(depths, 1));
     geometry.setIndex(indices);
     if (mesh) {
       mesh.geometry.dispose();
@@ -575,70 +580,25 @@ export class Terrain {
       (layer) => new THREE.Color(layer.color),
     );
     this.material = toonMaterial({ color: 0xffffff }, (shader) => {
-      Object.assign(addNoiseUniforms(shader.uniforms), {
-        uMap: { value: texture },
-        L0: { value: layerColors[0] },
-        L1: { value: layerColors[1] },
-        L2: { value: layerColors[2] },
-        L3: { value: layerColors[3] },
-      });
+      addNoiseUniforms(shader.uniforms);
+      shader.uniforms.uIslandMap = { value: texture };
+      shader.uniforms.uLayers = { value: layerColors };
       shader.vertexShader =
-        "attribute float dep; varying float vDep; varying vec3 vW, vNW;\n" +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\n vDep = dep; vW = position; vNW = normal;",
-        );
-      shader.fragmentShader =
-        "#define TERRAIN\nuniform sampler2D uMap; uniform vec3 L0, L1, L2, L3; varying float vDep; varying vec3 vW, vNW;\n" +
-        NOISE_GLSL +
-        shader.fragmentShader
-          .replace("void main() {", GROUND_GLSL + "void main() {")
-          .replace(
-            "#include <color_fragment>",
-            `
-          vec3 wn = normalize(vNW); vec3 aw = pow(abs(wn), vec3(4.)); aw /= aw.x + aw.y + aw.z;
-          vec2 uvA = abs(wn.y) > .6 ? vW.xz : (abs(wn.x) > abs(wn.z) ? vW.zy : vW.xy);
-          float big = n3(vW * .35), mid = n3(vW * 1.1 + 7.);
-          float wob = big * .9 + mid * .35, dd = vDep + wob;
-          vec4 hm = texture2D(uMap, (vW.xz + ${HALF_WORLD.toFixed(1)} + .5) / ${size.toFixed(1)});
-          // strata with an inked line between them
-          vec3 c = L0; vec3 ink = L0 * .55; float edge = 9.;
-          c = mix(c, L1, smoothstep(4.96, 5.04, dd)); c = mix(c, L2, smoothstep(17.96, 18.04, dd)); c = mix(c, L3, smoothstep(31.96, 32.04, dd));
-          float ln = min(min(abs(dd - 5.), abs(dd - 18.)), abs(dd - 32.));
-          // darker patches
-          float blot = smoothstep(.12, .17, n3(vW * .9 + 31.)); c *= 1. - .1 * blot;
-          c = mix(c, c * .62, smoothstep(.13, .09, ln) * step(1.5, vDep));
-          float glow = step(32., dd) * (1. - smoothstep(.16, .22, pebbles(vW * 1.4 + 5.).g));
-          // grass, sand and paths on top
-          float top = smoothstep(.62, .42, vDep + mid * .3 + (1. - wn.y) * .85) * step(.25, wn.y);
-          float drip = smoothstep(.55 + mid * .7, .48 + mid * .7, vDep + .1);
-          float g = max(top, drip * step(-.1, wn.y));
-          vec3 grass = mix(vec3(.13,.47,.10), vec3(.22,.60,.11), smoothstep(-.05, .02, n3(vec3(vW.xz * .09, 3.)) + mid * .12));
-          grass = mix(grass, vec3(.33,.70,.13), smoothstep(.2, .24, n3(vec3(vW.xz * .28, 9.))));
-          float tuft = smoothstep(.16, .12, abs(fract(vW.x * .9 + n3(vec3(vW.xz * .6, 1.)) * 1.5) - .5)) * smoothstep(.25, .3, n3(vec3(vW.xz * 1.7, 4.)));
-          grass *= 1. - .16 * tuft;
-          vec3 sand = mix(vec3(.93,.75,.42), vec3(1.,.84,.52), smoothstep(-.02, .02, big + .3 * mid));
-          float beach = smoothstep(1.75, 1.6, hm.r + wob * .5);
-          float rocky = smoothstep(14.4, 14.6, hm.r + wob * 1.5);
-          vec3 topc = mix(grass, sand, beach); topc = mix(topc, L1 * 1.12, rocky);
-          float pth = smoothstep(.48, .52, hm.g + mid * .12); float prim = smoothstep(.36, .4, hm.g + mid * .12) - pth;
-          vec3 pathc = mix(vec3(.80,.58,.34), vec3(.72,.49,.28), blot);
-          topc = mix(topc, pathc, pth); topc = mix(topc, vec3(.55,.36,.2), prim * .8);
-          c = mix(c, topc, g); c = mix(c, c * .62, (smoothstep(.0,.3,g) - smoothstep(.3,.9,g)) * .6);
-          diffuseColor.rgb = groundSurface(c, g * (1. - beach) * (1. - rocky) * (1. - pth) * (1. - prim), max(smoothstep(.8, 2.2, vDep), g * rocky), g * beach);`,
-          )
-          .replace(
-            "#include <opaque_fragment>",
-            `
-          outgoingLight *= 1.; outgoingLight += vec3(.25, .95, .85) * glow * (.75 + .25 * sin(uTime * 2. + vW.x + vW.z)) * (1. - g);
-          #include <opaque_fragment>`,
-          )
-          .replace("irradiance *= 1.0 - .72 * uCave;", "")
-          .replace(
-            "#include <lights_fragment_end>",
-            "irradiance *= mix(1., .24, smoothstep(1.5, 9., vDep));\n#include <lights_fragment_end>",
-          );
+        groundVertex +
+        addCode(shader.vertexShader, "begin_vertex", {
+          after: "rememberGround(position, normal);",
+        });
+      // groundColor() has to be there before the toon code that calls it
+      shader.fragmentShader = addCode(shader.fragmentShader, "common", {
+        after: ground,
+      });
     });
+    this.material.defines = {
+      ...this.material.defines,
+      TERRAIN: "",
+      HALF_WORLD: glslNumber(HALF_WORLD),
+      MAP_SIZE: glslNumber(size),
+    };
   }
 
   raycast(origin, direction, maxDistance) {
@@ -687,47 +647,6 @@ export class Terrain {
     }
   }
 }
-
-export const NOISE_GLSL = `
-precision highp sampler3D;
-uniform sampler3D uNoise, uCells;
-float n3(vec3 p){ vec3 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return texture(uNoise, (i + f + .5) / 32.).r - .5; }
-vec3 pebbles(vec3 p){ vec3 c = texture(uCells, p / 16.).rgb; return vec3(sqrt(c.rg * .5), c.b); }
-float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-vec3 h33(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-vec3 cells(vec3 p){ vec3 b = floor(p), f = fract(p); vec3 r = vec3(9.);
-  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 g = vec3(x,y,z), o = h33(b+g); float d = length(g + .2 + o*.6 - f); if(d < r.x) r = vec3(d, r.x, o.x); }
-  return r; }
-`;
-
-// Lays photos of grass, gravel and cliffs over the painted ground colours.
-const GROUND_GLSL = `
-vec3 groundSurface(vec3 color, float grassy, float rocky, float sandy) {
-  vec3 result = vec3(0.);
-  vec4 grit = photo(STONE, .21);
-  if (grassy > .01) {
-    vec4 blades = photo(GRASS, .34), leaves = photo(LEAVES, .13), patches = photo(LEAVES, .035);
-    vec3 grass = wear(mix(color, vec3(.17, .27, .045) * (.5 + 1.6 * brightness(color)), .8), blades, .55, 1.25);
-    grass = wear(grass, leaves, .7, 1.);
-    grass = mix(grass, grass * vec3(1.75, 1.12, .75), smoothstep(.40, .56, patches.r) * .75);
-    grass *= .72 + .5 * photo(STONE, vDetail + 5., .021, vec3(1.)).g;
-    result += grass * grassy; bumpHeight += blades.g * grassy; inkLines += blades.a * .5 * grassy;
-  }
-  float bare = 1. - grassy, rock = rocky * bare, soil = bare - rock;
-  if (soil > .01) {
-    vec4 gravel = photo(GRAVEL, .30);
-    vec3 dirt = mix(color, vec3(.44, .27, .135) * (.45 + brightness(color)), .62 * (1. - sandy * .8));
-    dirt = wear(wear(dirt, gravel, .5, .75 - .5 * sandy), grit, .4, 1.3 - .9 * sandy);
-    result += dirt * soil; bumpHeight += (gravel.g * .6 + grit.g * 1.4) * soil; inkLines += max(grit.a * .95, gravel.a * .45) * soil * (1. - sandy * .8);
-  }
-  if (rock > .01) {
-    vec4 cracks = photo(CLIFF, vDetail, .17, vec3(1., 1.25, 1.));
-    vec3 cliff = wear(color * vec3(.95, .86, .80), cracks, .12, 1.) * (.7 + .7 * grit.g);
-    result += cliff * rock; bumpHeight += (cracks.g * 1.8 + grit.g * .5) * rock; inkLines += max(grit.a * .8, cracks.a * 1.1) * rock;
-  }
-  return result;
-}
-`;
 
 // ---- Ore: rough lumps in veins. Only the ones near the player are drawn. ----
 // Ore is found by the 8 m block it is in. Number keys are much quicker to look up than text.
@@ -824,10 +743,8 @@ export class Ores {
         depthTest: false,
         depthWrite: false,
         uniforms: { uTime: sharedUniforms.time },
-        vertexShader:
-          "attribute vec3 color; varying vec3 vC; varying float vA; uniform float uTime; void main(){ vC = color; vec4 m = modelViewMatrix*vec4(position,1.); vA = .5+.5*sin(uTime*3.+position.x*2.+position.z*3.); gl_PointSize = clamp((18.+10.*vA)*8./-m.z, 9., 34.); gl_Position = projectionMatrix*m; }",
-        fragmentShader:
-          "varying vec3 vC; varying float vA; void main(){ vec2 p = abs(gl_PointCoord*2.-1.); float s = pow(p.x,.55)+pow(p.y,.55); if(s>1.) discard; vec3 c = s>.72 ? vec3(.04,.02,.07) : mix(vC,vec3(1.),smoothstep(.45,.2,s)); gl_FragColor = vec4(c,.35+.6*vA); \n#include <colorspace_fragment>\n }",
+        vertexShader: sparkleVertex,
+        fragmentShader: sparkleFragment,
       }),
     );
     this.glint.frustumCulled = false;

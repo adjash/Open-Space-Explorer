@@ -69,7 +69,7 @@ describe("rockets", () => {
 describe("small models", () => {
   const check = (geometry) => {
     expect(geometry.attributes.position.count).toBeGreaterThan(0);
-    expect(geometry.attributes.smoothN).toBeDefined();
+    expect(geometry.attributes.smoothNormal).toBeDefined();
     geometry.computeBoundingBox();
     const size = geometry.boundingBox.getSize(new Vector3());
     expect(size.length()).toBeGreaterThan(0.1);

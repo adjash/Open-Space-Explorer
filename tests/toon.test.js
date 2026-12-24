@@ -171,9 +171,9 @@ describe("Kit", () => {
 
 test("outline directions match where corners meet", () => {
   const box = addSmoothNormals(new THREE.BoxGeometry(1, 1, 1));
-  const { position, smoothN } = box.attributes;
+  const { position, smoothNormal } = box.attributes;
   for (let i = 0; i < position.count; i++) {
     const outward = Math.sign(position.getX(i)) / Math.sqrt(3);
-    expect(smoothN.getX(i)).toBeCloseTo(outward);
+    expect(smoothNormal.getX(i)).toBeCloseTo(outward);
   }
 });

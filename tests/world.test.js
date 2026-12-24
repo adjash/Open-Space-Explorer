@@ -107,7 +107,7 @@ test("the sky knows how high the camera is", () => {
   const scene = new Scene();
   const sky = new Sky(scene, new Terrain(scene, PLANETS.home));
   sky.update({ position: new Vector3(0, 3000, 0) });
-  expect(sky.uniforms.uAlt.value).toBeCloseTo(3000);
+  expect(sky.uniforms.uAltitude.value).toBeCloseTo(3000);
   expect(sky.halo.visible).toBe(true);
   sky.update({ position: new Vector3(0, 10, 0) });
   expect(sky.halo.visible).toBe(false);

@@ -1,14 +1,19 @@
 // The gritty comic look: stepped light, worn surfaces, rim light and ink outlines.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { SURFACES, SURFACE_GLSL, SURFACE_TEXTURE } from "./surfaces.js";
+import { SURFACES, SURFACE_TEXTURE } from "./surfaces.js";
+import { addCode } from "./shaders.js";
+import toonVertex from "./shaders/toon.vert.glsl?raw";
+import toonFragment from "./shaders/toon.frag.glsl?raw";
+import outlineVertex from "./shaders/outline.vert?raw";
+import outlineFragment from "./shaders/outline.frag?raw";
 
 export const Vector3 = THREE.Vector3;
 export const INK = 0x0f0b10;
 export const sharedUniforms = {
   cave: { value: 0 },
   time: { value: 0 },
-  inkRes: { value: 900 },
+  screenHeight: { value: 900 },
 }; // uniforms shared by every material
 
 export const SHADE_RAMP = (() => {
@@ -38,55 +43,54 @@ export function toonMaterial(options = {}, patch) {
     ...options,
   });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uCave = sharedUniforms.cave;
-    shader.uniforms.uTime = sharedUniforms.time;
-    shader.uniforms.uSurfaces = { value: SURFACE_TEXTURE };
+    Object.assign(shader.uniforms, {
+      uCave: sharedUniforms.cave,
+      uTime: sharedUniforms.time,
+      uSurfaces: { value: SURFACE_TEXTURE },
+    });
     shader.vertexShader =
-      "attribute float surface; varying float vSurface; varying vec3 vDetail, vDetailNormal;\n" +
-      shader.vertexShader.replace(
-        "#include <project_vertex>",
-        `#include <project_vertex>
-        vSurface = surface; vDetail = transformed; vDetailNormal = normal;
-        #ifdef USE_INSTANCING
-          vDetail = transformed * length(instanceMatrix[0].xyz) + instanceMatrix[3].xyz * .37;
-        #endif`,
-      );
-    shader.fragmentShader =
-      "uniform float uCave; uniform float uTime;\n" +
-      SURFACE_GLSL +
-      shader.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-        detailDx = dFdx(vDetail); detailDy = dFdy(vDetail); inkLines = 0.; bumpHeight = 0.;
-        #ifndef TERRAIN
+      toonVertex +
+      addCode(shader.vertexShader, "project_vertex", {
+        after: "rememberDetail(transformed, normal);",
+      });
+    let fragment = shader.fragmentShader;
+    fragment = addCode(fragment, "color_fragment", {
+      after: `
+        detailDx = dFdx(vDetail);
+        detailDy = dFdy(vDetail);
+        #ifdef TERRAIN
+          diffuseColor.rgb = groundColor();
+        #else
           diffuseColor.rgb = surfaceColor(diffuseColor.rgb);
         #endif`,
-        )
-        .replace(
-          "#include <normal_fragment_maps>",
-          `#include <normal_fragment_maps>
+    });
+    fragment = addCode(fragment, "normal_fragment_maps", {
+      after: `
         #ifdef LEAFY
           normal = normalize(vNormal); // light both sides of a leaf the same way
         #endif
-        normal = bumpNormal(normal, vViewPosition);`,
-        )
-        .replace(
-          "#include <lights_fragment_begin>",
-          `#include <lights_fragment_begin>
         #ifndef TERRAIN
-          irradiance *= 1.0 - .72 * uCave;
+          normal = bumpNormal(normal, vViewPosition);
         #endif`,
-        )
-        .replace(
-          "#include <opaque_fragment>",
-          `
-        float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
-        outgoingLight += diffuseColor.rgb * smoothstep(.45, .6, rim) * .2 * (1.0 - .8 * uCave);
-        outgoingLight *= 1. - .88 * clamp(inkLines, 0., 1.) * smoothstep(75., 18., vViewPosition.z);
-        #include <opaque_fragment>`,
-        );
-    if (patch) patch(shader);
+    });
+    // less light from the sky in caves and holes
+    fragment = addCode(fragment, "lights_fragment_begin", {
+      after: `
+        #ifdef TERRAIN
+          irradiance *= holeLight();
+        #else
+          irradiance *= 1. - .72 * uCave;
+        #endif`,
+    });
+    fragment = addCode(fragment, "opaque_fragment", {
+      before: `
+        outgoingLight = finishToon(outgoingLight, diffuseColor.rgb, normal, vViewPosition);
+        #ifdef TERRAIN
+          outgoingLight += groundGlow();
+        #endif`,
+    });
+    shader.fragmentShader = toonFragment + fragment;
+    patch?.(shader);
   };
   material.customProgramCacheKey = () => (patch ? patch.toString() : "toon");
   return material;
@@ -98,20 +102,12 @@ export function inkMaterial(width = 2.2, color = INK) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: {
-      w: { value: width },
-      c: { value: new THREE.Color(color) },
-      res: sharedUniforms.inkRes,
+      uWidth: { value: width },
+      uColor: { value: new THREE.Color(color) },
+      uScreenHeight: sharedUniforms.screenHeight,
     },
-    vertexShader: `attribute vec3 smoothN; uniform float w, res; 
-      void main(){ vec4 p = vec4(position,1.); vec3 n = smoothN;
-      #ifdef USE_INSTANCING
-        p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
-      #endif
-      vec4 mv = modelViewMatrix * p; vec3 vn = normalize(mat3(modelViewMatrix) * n);
-      float k = min(w * 2.0 * -mv.z / (res * projectionMatrix[1][1]), .05 * w);
-      mv.xyz += vn * k; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader:
-      "uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.); \n#include <colorspace_fragment>\n }",
+    vertexShader: outlineVertex,
+    fragmentShader: outlineFragment,
   });
 }
 export const INK_MATERIAL = inkMaterial();
@@ -144,7 +140,10 @@ export function addSmoothNormals(geometry) {
     smoothNormals[i * 3 + 1] = sum[1] / length;
     smoothNormals[i * 3 + 2] = sum[2] / length;
   });
-  geometry.setAttribute("smoothN", new THREE.BufferAttribute(smoothNormals, 3));
+  geometry.setAttribute(
+    "smoothNormal",
+    new THREE.BufferAttribute(smoothNormals, 3),
+  );
   return geometry;
 }
 

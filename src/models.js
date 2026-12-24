@@ -2593,7 +2593,7 @@ function withLeaves(kit, clumps, count, size, color, random) {
           );
       // light the whole card as part of the round clump
       flat.setAttribute("normal", fill(outward.toArray()));
-      flat.setAttribute("smoothN", fill(outward.toArray()));
+      flat.setAttribute("smoothNormal", fill(outward.toArray()));
       flat.setAttribute("color", fill(shade.toArray()));
       flat.setAttribute(
         "surface",
