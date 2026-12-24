@@ -240,7 +240,7 @@ class Game {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    sharedUniforms.inkRes.value = height;
+    sharedUniforms.screenHeight.value = height;
   }
 
   async load() {

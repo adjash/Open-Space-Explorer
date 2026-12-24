@@ -14,26 +14,30 @@ import {
   addNoiseUniforms,
 } from "./toon.js";
 import { LEAF_TEXTURE } from "./surfaces.js";
-import { WORLD_SIZE, HALF_WORLD, NOISE_GLSL, SITES } from "./terrain.js";
+import { WORLD_SIZE, HALF_WORLD, SITES } from "./terrain.js";
 import { scenery, rockLumps } from "./models.js";
 import { Lump, SolidModel } from "./solid.js";
+import { glslNumber } from "./shaders.js";
+import skyVertex from "./shaders/sky.vert?raw";
+import skyFragment from "./shaders/sky.frag?raw";
+import seaVertex from "./shaders/sea.vert?raw";
+import seaFragment from "./shaders/sea.frag?raw";
+import haloVertex from "./shaders/halo.vert?raw";
+import haloFragment from "./shaders/halo.frag?raw";
 
 export const SUN = new Vector3(-0.62, 0.5, 0.6).normalize();
-
-const TO_LINEAR =
-  "vec3 toLinear(vec3 c){ return mix(c/12.92, pow((c+.055)/1.055, vec3(2.4)), step(.04045, c)); }";
 
 export class Sky {
   constructor(scene, terrain) {
     const radius = (this.radius = terrain.planet.radius);
     this.scene = scene;
     this.uniforms = {
-      uAlt: { value: 0 },
+      uAltitude: { value: 0 },
       uUp: { value: new Vector3(0, 1, 0) },
       uSun: { value: SUN },
       uTime: sharedUniforms.time,
-      uMap: { value: terrain.map },
-      uC: { value: new Vector3(0, -radius, 0) },
+      uIslandMap: { value: terrain.map },
+      uPlanetCentre: { value: new Vector3(0, -radius, 0) },
       uCave: sharedUniforms.cave,
     };
     addNoiseUniforms(this.uniforms);
@@ -41,37 +45,15 @@ export class Sky {
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
-        depthTest: false,
         depthWrite: false,
         uniforms: this.uniforms,
-        vertexShader:
-          "varying vec3 vD; void main(){ vD = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); q.z = 0.; gl_Position = q; }",
-        fragmentShader: `varying vec3 vD; uniform float uAlt, uTime, uCave; uniform vec3 uUp, uSun;\n${NOISE_GLSL}\n${TO_LINEAR}
-        float billow(vec3 p){ float total = 0., strength = .5; for(int i=0;i<5;i++){ total += strength*(n3(p+uTime*.004)+.5); p = p*2.03+7.3; strength *= .5; } return total; }
-        // inked clouds: sunlit tops, grey undersides with pencil strokes
-        vec3 clouds(vec3 d, vec3 sky, float amount){ if(amount < .01) return sky;
-          vec3 p = vec3(d.x*2.6, d.y*7.5, d.z*2.6)/max(length(d.xz), .35)*vec3(1., .75, 1.) + 3.; p += .35*(billow(p*2.)-.5);
-          float thick = billow(p), toSun = billow(p + uSun*vec3(.14,.34,.14));
-          float cover = smoothstep(.51, .60, thick*(.84+.36*smoothstep(0.,.22,d.y)*smoothstep(.95,.35,d.y))), lit = clamp((thick-toSun)*4.2+.55, 0., 1.);
-          vec3 c = mix(vec3(.46,.51,.56), vec3(.86,.76,.62), smoothstep(.2,.5,lit)); c = mix(c, vec3(1.,.95,.84), smoothstep(.52,.72,lit));
-          float edge = smoothstep(.08,.45,cover)*(1.-smoothstep(.45,.95,cover)), stroke = smoothstep(.38,.5,abs(fract((d.x+d.y*1.4)*46.+n3(d*30.)*.5)-.5))*smoothstep(.42,.2,lit)*cover;
-          c = mix(sky, c, cover); c = mix(c, vec3(.13,.15,.20), edge*.25); c = mix(c, vec3(.2,.25,.32), stroke*.2); return mix(sky, c, amount); }
-        void main(){ vec3 d = normalize(vD); float sp = smoothstep(1800., 5600., uAlt), h = dot(d, uUp) + sp * .35;
-        vec3 day = mix(vec3(.90,.80,.63), vec3(.44,.68,.72), smoothstep(-.02, .24, h)); day = mix(day, vec3(.11,.35,.50), smoothstep(.18, .75, h)); day = mix(day, mix(vec3(.66,.78,.80), vec3(.11,.35,.52), smoothstep(-.05, .5, h)), smoothstep(150., 900., uAlt)); day = mix(day, vec3(.05,.20,.42), smoothstep(400., 3500., uAlt) * smoothstep(-.1, .5, h));
-        day = clouds(d, day, (1. - smoothstep(300., 1500., uAlt)) * smoothstep(.02, .12, d.y));
-        vec3 nt = mix(vec3(.075,.045,.19), vec3(.03,.018,.10), smoothstep(-.2,.9,h)); float neb = smoothstep(.02,.3, n3(d*2.2)+.5*n3(d*5.)); nt += vec3(.16,.05,.26)*neb*.55 + vec3(.0,.10,.16)*smoothstep(.05,.3,n3(d*3.+9.))*.5;
-        vec3 c = mix(day, vec3(.13,.13,.46), smoothstep(0., .5, sp)); c = mix(c, nt, smoothstep(.3, .95, sp));
-        if (sp > .01) { vec3 s = cells(d*26.); float st = step(s.z,.42) * (1.-smoothstep(.05+.16*s.z,.065+.18*s.z,s.x)); vec3 s2 = cells(d*80.+4.); st += step(s2.z,.32)*(1.-smoothstep(.09,.13,s2.x))*.8; c += vec3(1.,.96,.85)*st*sp*(.75+.25*sin(uTime*2.+s.z*90.)); }
-        float a = acos(clamp(dot(d,uSun),-1.,1.)); c = mix(c, vec3(1.,.95,.62), (1.-sp*.7)*.35*smoothstep(.17,.165,a)); c = mix(c, vec3(1.,.87,.3), smoothstep(.092,.088,a)); c = mix(c, vec3(1.,.97,.75), smoothstep(.076,.072,a));
-        vec3 md = normalize(vec3(-.62,.5,-.6)); float m = acos(clamp(dot(d,md),-1.,1.)); vec3 q = d*20.; float cr = m < .1 ? 1.-smoothstep(.3,.33,pebbles(q+3.).r) : 0.;
-        vec3 mc = mix(vec3(.97,.93,.80), vec3(.80,.74,.62), cr); mc *= dot(normalize(d-md*cos(m)+vec3(1e-5)), normalize(uSun-md*dot(uSun,md)))*m > .018 ? 1.04 : .9;
-        c = mix(c, vec3(.17,.12,.25), smoothstep(.0935,.0925,m)*sp); c = mix(c, mix(mix(c,mc,.55), mc, sp), smoothstep(.0905,.0895,m));
-        c = mix(c, vec3(.05,.04,.03), uCave * .9);
-        gl_FragColor = vec4(toLinear(c),1.); }`,
+        vertexShader: skyVertex,
+        fragmentShader: skyFragment,
       }),
-    ); // colours are written as they look on screen, then converted
+    );
     this.dome.frustumCulled = false;
-    this.dome.renderOrder = -10;
+    // last, so no time is spent on sky that is hidden behind the ground
+    this.dome.renderOrder = 10;
     scene.add(this.dome);
 
     // One ocean mesh for the whole planet: tight rings near the island, wide ones far away.
@@ -114,26 +96,12 @@ export class Sky {
       geometry,
       new THREE.ShaderMaterial({
         uniforms: this.uniforms,
-        vertexShader:
-          "varying vec3 vP; varying float vDist; void main(){ vP = position; vec4 m = modelViewMatrix*vec4(position,1.); vDist = length(m.xyz); gl_Position = projectionMatrix*m; }",
-        fragmentShader: `varying vec3 vP; varying float vDist; uniform sampler2D uMap; uniform float uTime, uAlt, uCave; uniform vec3 uC, uSun;\n${NOISE_GLSL}\n${TO_LINEAR}
-        float fb(vec3 p){ return n3(p)+.5*n3(p*2.1)+.25*n3(p*4.3)+.12*n3(p*8.7); }
-        void main(){ vec3 dir = normalize(vP-uC); float far = smoothstep(250., 1400., vDist);
-          vec2 uv = (vP.xz+${HALF_WORLD.toFixed(1)}+.5)/${(WORLD_SIZE + 1).toFixed(1)}; float h = -7.; bool isl = uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.; if(isl) h = texture2D(uMap,uv).r; if(h>.5) discard;
-          float w = n3(vec3(vP.xz*.10,uTime*.12)), w2 = n3(vec3(vP.xz*.33+uTime*.1,uTime*.25));
-          vec3 deep = vec3(.06,.27,.38), mid = vec3(.09,.38,.47), sh = vec3(.25,.60,.60);
-          vec3 c = mix(deep, mid, smoothstep(-5.6,-5.4,h+w*2.)*.6); c = mix(c, sh, smoothstep(-2.7,-2.5,h+w*1.4)); c = mix(c, vec3(.52,.76,.68), smoothstep(-1.1,-1.,h+w2*.5));
-          if (far < 1.) { float line = 1.-smoothstep(.05,.1,pebbles(vec3(vP.xz*.16+w*.8, uTime*.18)).b); c = mix(c, c*.62, line*(1.-far)*.5); }
-          float f1 = h + .16*sin(uTime*1.1+w*6.) + w2*.3; c = mix(c, vec3(.95,.93,.86), smoothstep(-.42,-.36,f1)); float f2 = h+.95+.22*sin(uTime*.9+w*8.)+w2*.55; c = mix(c, vec3(1.), .75*smoothstep(.1,.06,abs(f2))*step(-1.6,h));
-          // painted continents, only far from the island
-          if (vDist > 500.) { float ang = acos(clamp(dir.y,-1.,1.)), away = smoothstep(.16,.30,ang), ld = fb(dir*3.1+11.) - (1.-away)*1.2 - .05;
-          vec3 land = mix(vec3(.36,.75,.22), vec3(.24,.62,.22), step(.0,n3(dir*13.))); land = mix(land, vec3(.95,.80,.46), step(ld,.035)); land = mix(land, vec3(.62,.60,.74), step(.34,ld)); land = mix(land, vec3(1.), step(.92,abs(dir.y+.12*n3(dir*9.)))*step(ang,9.)*away);
-          c = mix(c, mix(deep,sh,.55), smoothstep(-.09,-.08,ld)); c = mix(c, vec3(.13,.12,.28), smoothstep(-.012,-.004,ld)*.8); c = mix(c, land, smoothstep(.0,.006,ld));
-          float cl = fb(dir*4.6+vec3(uTime*.004,3.,0.))+.25*n3(dir*21.); float ca = smoothstep(700.,2600.,vDist)*smoothstep(500.,2200.,uAlt); c = mix(c, c*.72, smoothstep(.2,.21,fb((dir+uSun*.012)*4.6+vec3(uTime*.004,3.,0.))+.25*n3(dir*21.))*ca*.7); c = mix(c, vec3(1.), smoothstep(.21,.22,cl)*ca); }
-          float sun = dot(dir,uSun); float sp = smoothstep(1500.,5000.,uAlt); c *= mix(1., mix(.32, 1., smoothstep(-.08,-.04,sun)*.55+smoothstep(.22,.26,sun)*.45), sp);
-          vec3 V = normalize(cameraPosition-vP); float rim = pow(1.-max(dot(V,dir),0.),3.); c = mix(c, vec3(.55,.88,1.), rim*.75*sp);
-          float hz = 1.-exp(-pow(vDist/(260.+uAlt*2.6),2.)*.8); c = mix(c, vec3(.80,.78,.67), hz*(1.-sp));
-          gl_FragColor = vec4(toLinear(c),1.); }`,
+        defines: {
+          HALF_WORLD: glslNumber(HALF_WORLD),
+          MAP_SIZE: glslNumber(WORLD_SIZE + 1),
+        },
+        vertexShader: seaVertex,
+        fragmentShader: seaFragment,
       }),
     );
     this.sea.frustumCulled = false;
@@ -147,9 +115,12 @@ export class Sky {
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         uniforms: this.uniforms,
-        vertexShader:
-          "varying vec3 vW; void main(){ vW = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vW,1.); }",
-        fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uAlt; void main(){ vec3 d = normalize(vW-cameraPosition), o = uC-cameraPosition; float t = dot(o,d), m = length(o-d*t); float a = 1.-clamp((m-${radius.toFixed(1)})/${(radius * 0.058).toFixed(1)},0.,1.); a = a*a*.65+.2*step(.62,a)+.12*step(.35,a); gl_FragColor = vec4(vec3(.32,.72,1.)*a*smoothstep(1800.,5000.,uAlt)*step(0.,t),1.); }`,
+        defines: {
+          PLANET_RADIUS: glslNumber(radius),
+          HALO_HEIGHT: glslNumber(radius * 0.058),
+        },
+        vertexShader: haloVertex,
+        fragmentShader: haloFragment,
       }),
     );
     this.halo.position.y = -radius;
@@ -161,8 +132,8 @@ export class Sky {
     uniforms.uUp.value.set(position.x, position.y + this.radius, position.z);
     const fromCentre = uniforms.uUp.value.length();
     uniforms.uUp.value.divideScalar(fromCentre);
-    uniforms.uAlt.value = Math.max(0, fromCentre - this.radius);
-    this.halo.visible = uniforms.uAlt.value > 1500;
+    uniforms.uAltitude.value = Math.max(0, fromCentre - this.radius);
+    this.halo.visible = uniforms.uAltitude.value > 1500;
   }
 }
 
