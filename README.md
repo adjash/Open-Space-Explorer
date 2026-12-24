@@ -66,22 +66,17 @@ The [Docs](Docs/README.md) folder explains how to change colours, movement, obje
 ## Where things are
 
 ```
+src/main.js     starts the game
 src/data.js     all tuning: planets, ores, tools, gear, rocket parts, pads, goals and their hints
-src/terrain.js  diggable ground (density grid, surface nets) and ore veins
-src/flight.js   rocket physics, steering guide, autopilot, height estimate
-src/models.js   every model, built in code
-src/toon.js     inked materials, outlines, shape helpers, noise
-src/surfaces.js wood, rust, rock and grass textures
-src/picture.js  ink lines, corner shadows and colour grading on the finished frame
-src/pacing.js   keeps the time between frames even on fast screens
-src/solid.js    the shapes of rocks and ore lumps that you bump into and stand on
-src/swing.js    how the shovel and pickaxe move
-src/world.js    sky, ocean planet, clouds, plants, smoke
-src/gamepad.js  Xbox controller, and the button names shown in prompts
-src/ui.js       panels, HUD and hints
-src/main.js     game loop, player, shops, launches, saving
+src/game/       what happens when you play: walking, digging, flying, shops, saving
+src/world/      the island: diggable ground, ore, sky, sea, plants, smoke
+src/models/     every model, built in code
+src/graphics/   materials, textures and ink lines, with the shaders in their own folder
+src/interface/  menus, Xbox controller and sound
 tests/          automatic checks, run with pnpm test
 ```
+
+[How it works](Docs/02-how-it-works.md) lists every file.
 
 Progress saves in the browser (localStorage). Use "Start over" on the title screen to wipe it.
 

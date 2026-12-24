@@ -88,7 +88,7 @@ git push -u origin my-change         # then open a pull request on GitHub
 | To                             | Run                       |
 | ------------------------------ | ------------------------- |
 | See what you changed           | `git diff`                |
-| Throw away changes to one file | `git restore src/main.js` |
+| Throw away changes to one file | `git restore src/data.js` |
 | Go back to main                | `git checkout main`       |
 
 `git restore` cannot be undone.

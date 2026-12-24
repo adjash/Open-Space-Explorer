@@ -23,18 +23,22 @@ pnpm test:watch    # keeps running, and re-tests as you save files
 
 A failed test names the thing that broke, such as "the player can't walk through the Forge".
 
-| File in `tests/`   | What it checks                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `data.test.js`     | Ores, tools, parts and goals are complete                                              |
-| `toon.test.js`     | Maths, noise and shape helpers                                                         |
-| `surfaces.test.js` | Materials, textures, rocks and crystals                                                |
-| `swing.test.js`    | Shovel and pickaxe movement                                                            |
-| `terrain.test.js`  | The island, digging, saving holes, ore                                                 |
-| `world.test.js`    | Plants, particles, sky                                                                 |
-| `flight.test.js`   | Rocket physics, and that the best rocket can still reach orbit                         |
-| `models.test.js`   | Every model builds and has a sensible size                                             |
-| `gamepad.test.js`  | Controller buttons, sticks and menus                                                   |
-| `game.test.js`     | The whole game: walking, collision, digging, selling, buying, launching, orbit, saving |
+| File in `tests/`         | What it checks                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `data.test.js`           | Ores, tools, parts and goals are complete                                              |
+| `maths.test.js`          | Small sums, random numbers and noise                                                   |
+| `shapes.test.js`         | Shapes, and joining them into models                                                   |
+| `shaders.test.js`        | The shaders find the pieces they share                                                 |
+| `surfaces.test.js`       | Materials, textures, rocks and crystals                                                |
+| `solid-shapes.test.js`   | Bumping into rocks and ore                                                             |
+| `frame-pacing.test.js`   | Even time between frames                                                               |
+| `tool-swing.test.js`     | Shovel and pickaxe movement                                                            |
+| `terrain.test.js`        | The island, digging, saving holes, ore                                                 |
+| `world.test.js`          | Plants, particles, sky                                                                 |
+| `flight-physics.test.js` | Rocket physics, and that the best rocket can still reach orbit                         |
+| `models.test.js`         | Every model builds and has a sensible size                                             |
+| `controller.test.js`     | Controller buttons, sticks and menus                                                   |
+| `game.test.js`           | The whole game: walking, collision, digging, selling, buying, launching, orbit, saving |
 
 The tests have no screen or speakers. They can't tell you that a colour is wrong, the ground turned white, a sound is missing or the game is slow, so still look at the game yourself.
 
@@ -68,7 +72,7 @@ pnpm test               # then pnpm dev, and run the checks above
 | Fonts                 | Very low | Titles and menus                          |
 | `vitest`, `happy-dom` | Very low | `pnpm test`. Players never download these |
 
-**three.js** often changes between versions, even small-looking ones. Read its [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) first. The game swaps pieces of three.js's own graphics code by name: search for `#include <` in `toon.js` and `terrain.js`. If three.js renames a piece, there is **no error**. The effect just disappears. After an update, compare these with the old version:
+**three.js** often changes between versions, even small-looking ones. Read its [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) first. The game adds to three.js's own graphics code by name: search for `addCode(` in `src/`. If three.js renames a piece, the game stops with an error that names it. Smaller changes give **no error**, and an effect just disappears. After an update, compare these with the old version:
 
 - Wood, rust, stone and grass show their textures, and light looks slightly stepped.
 - Leaves have gaps between them, not solid squares.
@@ -104,11 +108,11 @@ Always commit `pnpm-lock.yaml`. Never commit `node_modules` or `dist`.
 | Reordering tools, parts or pads                                    | Players own the wrong thing       | Only add to the end                                                                                           |
 | Adding a goal in the middle                                        | Progress shifts by one            | Add to the end                                                                                                |
 
-**New save name.** Change `SAVE_KEY` at the top of `main.js` to `"open-space-explorer-2"`. Everyone starts again, and the old save stays in the browser, unused.
+**New save name.** Change `SAVE_KEY` at the top of `game.js` to `"open-space-explorer-2"`. Everyone starts again, and the old save stays in the browser, unused.
 
 ## Keep it fast
 
-The aim is 60 frames per second, which is 16 ms per frame. On Automatic, the game lowers its resolution when frames stay above 19.5 ms (`tune()` in `main.js`). On a 120 Hz screen that keeps missing frames, it settles on an even 60 (`src/pacing.js`), because uneven frames look jittery.
+The aim is 60 frames per second, which is 16 ms per frame. On Automatic, the game lowers its resolution when frames stay above 19.5 ms (`tune()` in `game.js`). On a 120 Hz screen that keeps missing frames, it settles on an even 60 (`src/graphics/frame-pacing.js`), because uneven frames look jittery.
 
 To see what is being drawn, paste this in the console:
 
@@ -118,11 +122,12 @@ game.renderer.info.render; // calls and triangles in the last frame
 
 Rules that keep it quick:
 
-- **Many copies:** use `InstancedMesh`, or `plant(...)` for plants. Never add hundreds of separate models.
+- **Many copies:** use `InstancedMesh`, or `PLANT_KINDS` for plants. Never add hundreds of separate models.
 - **One object, one `Kit`:** a `Kit` joins its shapes into a single mesh. An outline doubles it.
 - **Big models:** pass fewer segments, such as `ball(0.1, 1, 1, 1, 8)`.
-- **Shadows:** drawing them costs about as much as the rest of the picture, so they are only redrawn after a few steps or when the ground, plants, ore, pad or rocket change (`updateShadows()` in `main.js`). If you add something else that moves and casts a shadow, add it to the list there.
+- **Shadows:** drawing them costs about as much as the rest of the picture, so they are only redrawn after a few steps or when the ground, plants, ore, pad or rocket change (`shadowsAreOld()` in `view.js`). If you add something else that moves and casts a shadow, add it to the list there.
 - **First appearance:** everything in the scene when the game loads is prepared behind the loading screen (`warmUp()` in `picture.js`). Something with a new material that is added later causes a short stop the first time it is seen, so reuse the existing materials.
+- **Shaders:** a `frag` file runs millions of times per frame. Skip work that will not show with an `if`, as `groundColor()` does.
 - **Lights:** each `PointLight` slows down every material. Glowing colours are free.
 - **In `frame()`:** avoid creating objects or changing HTML every frame. The game compares the text first and only updates it when it changed.
 - **Shadows:** set `castShadow = false` on small things.
