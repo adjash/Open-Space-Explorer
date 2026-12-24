@@ -5,12 +5,12 @@ import { sharedUniforms } from "../graphics/materials.js";
 import { addNoiseUniforms } from "../graphics/noise-textures.js";
 import { glslNumber } from "../graphics/shaders.js";
 import { WORLD_SIZE, HALF_WORLD } from "./terrain.js";
-import skyVertex from "../graphics/shaders/sky.vert?raw";
-import skyFragment from "../graphics/shaders/sky.frag?raw";
-import seaVertex from "../graphics/shaders/sea.vert?raw";
-import seaFragment from "../graphics/shaders/sea.frag?raw";
-import haloVertex from "../graphics/shaders/halo.vert?raw";
-import haloFragment from "../graphics/shaders/halo.frag?raw";
+import skyVertex from "../graphics/shaders/sky.vert.glsl?raw";
+import skyFragment from "../graphics/shaders/sky.frag.glsl?raw";
+import seaVertex from "../graphics/shaders/sea.vert.glsl?raw";
+import seaFragment from "../graphics/shaders/sea.frag.glsl?raw";
+import haloVertex from "../graphics/shaders/halo.vert.glsl?raw";
+import haloFragment from "../graphics/shaders/halo.frag.glsl?raw";
 
 // Sky, ocean planet, clouds, plants and the smoke/debris particles.
 
