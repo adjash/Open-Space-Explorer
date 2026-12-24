@@ -3,8 +3,8 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { Box3, Vector3 } from "three";
 import { PADS, PLANETS, TOOLS } from "../src/data.js";
-import * as models from "../src/models.js";
-import { oreGeometry } from "../src/terrain.js";
+import * as models from "../src/models/index.js";
+import { oreGeometry } from "../src/world/ores.js";
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = () =>
@@ -69,7 +69,7 @@ describe("rockets", () => {
 describe("small models", () => {
   const check = (geometry) => {
     expect(geometry.attributes.position.count).toBeGreaterThan(0);
-    expect(geometry.attributes.smoothN).toBeDefined();
+    expect(geometry.attributes.smoothNormal).toBeDefined();
     geometry.computeBoundingBox();
     const size = geometry.boundingBox.getSize(new Vector3());
     expect(size.length()).toBeGreaterThan(0.1);

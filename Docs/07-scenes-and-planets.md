@@ -11,9 +11,9 @@
 
 ## Add a menu
 
-Menus are methods on `UI` in `src/ui.js`. Example: a notice board.
+Menus are methods on `UI` in `src/interface/menus.js`. Example: a notice board.
 
-1. In `src/ui.js`, find:
+1. In `src/interface/menus.js`, find:
 
 ```text
   results(result) {
@@ -39,7 +39,7 @@ Add before it:
   }
 ```
 
-2. Open it from `main.js`, always with `panelMode()` first:
+2. Open it from `game.js`, always with `panelMode()` first:
 
 ```js
 this.panelMode();
@@ -61,26 +61,20 @@ Ready-made styles: `row`, `row on` (green), `tabs`, `go` (big yellow button), `s
 
 A scene is its own three.js `Scene` with its own `mode`. Example: a storeroom. Press O to enter and E to leave.
 
-1. Create `src/room.js`:
+1. Create `src/world/room.js`:
 
 ```js
 // A separate indoor scene: its own objects, light and collision.
 import * as THREE from "three";
-import {
-  Vector3,
-  sharedUniforms,
-  Kit,
-  roundedBox,
-  roundedCylinder,
-  clamp,
-  lerp,
-} from "./toon.js";
+import { sharedUniforms } from "../graphics/materials.js";
+import { Kit, roundedBox, roundedCylinder } from "../graphics/shapes.js";
+import { clamp, lerp } from "../maths.js";
 
 export class Room {
   constructor(game) {
     this.game = game;
-    this.pos = new Vector3();
-    this.vel = new Vector3();
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x3a3152);
     const sun = new THREE.DirectionalLight(0xffd6a0, 3);
@@ -151,19 +145,19 @@ export class Room {
 }
 ```
 
-2. Load it. In `src/main.js`, find:
+2. Load it. In `src/game/game.js`, find:
 
 ```text
-import { UI, findElement, cash, metres } from "./ui.js";
+import { Ores } from "../world/ores.js";
 ```
 
 Add after it:
 
 ```js
-import { Room } from "./room.js";
+import { Room } from "../world/room.js";
 ```
 
-3. Create it. In `src/main.js`, find:
+3. Create it. In `src/game/game.js`, find:
 
 ```text
 if (this.state.pos) this.player.pos.fromArray(this.state.pos);
@@ -175,7 +169,7 @@ Add before it:
 this.room = new Room(this);
 ```
 
-4. Run and draw it instead of the island. In `src/main.js`, find:
+4. Run and draw it instead of the island. In `src/game/game.js`, find:
 
 ```text
 sharedUniforms.time.value = this.time;
@@ -192,7 +186,7 @@ if (this.mode === "room") {
 }
 ```
 
-5. Enter and leave. In `src/main.js`, find:
+5. Enter and leave. In `src/game/game.js`, find:
 
 ```text
   press(code) {
@@ -211,33 +205,7 @@ Add after it:
     }
 ```
 
-6. Mouse look. In `src/main.js`, find this (it is there twice, change both):
-
-```text
-["walk", "flight"].includes(this.mode)
-```
-
-Replace with:
-
-```text
-["walk", "flight", "room"].includes(this.mode)
-```
-
-Then in `src/main.js`, find:
-
-```text
-      if (this.mode === "walk") {
-        this.player.yaw -= moveX * sensitivity;
-```
-
-Replace with:
-
-```text
-      if (this.mode !== "flight") {
-        this.player.yaw -= moveX * sensitivity;
-```
-
-7. Controller. In `src/gamepad.js`, find:
+6. Mouse look. In `src/game/keyboard-and-mouse.js`, find this (it is there twice, change both):
 
 ```text
 ["walk", "flight"].includes(game.mode)
@@ -249,7 +217,33 @@ Replace with:
 ["walk", "flight", "room"].includes(game.mode)
 ```
 
-Then in `src/gamepad.js`, find:
+Then in `src/game/keyboard-and-mouse.js`, find:
+
+```text
+    if (game.mode === "walk") {
+      game.player.yaw -= moveX * sensitivity;
+```
+
+Replace with:
+
+```text
+    if (game.mode !== "flight") {
+      game.player.yaw -= moveX * sensitivity;
+```
+
+7. Controller. In `src/interface/controller.js`, find:
+
+```text
+["walk", "flight"].includes(game.mode)
+```
+
+Replace with:
+
+```text
+["walk", "flight", "room"].includes(game.mode)
+```
+
+Then in `src/interface/controller.js`, find:
 
 ```text
       if (game.mode === "walk") {
@@ -301,7 +295,7 @@ Replace with:
     ores: ["iron", "gold", "titanium", "crystal"],
 ```
 
-Then load it. In `src/main.js`, find:
+Then load it. In `src/game/game.js`, find:
 
 ```js
 this.planet = PLANETS.home;
@@ -313,16 +307,16 @@ Replace with:
 this.planet = PLANETS.moon;
 ```
 
-And give it a separate save, so it can't damage your real one. In `src/main.js`, find:
+And give it a separate save, so it can't damage your real one. In `src/game/game.js`, find:
 
 ```text
-const SAVE_KEY = "open-space-explorer-1",
+const SAVE_KEY = "open-space-explorer-1";
 ```
 
 Replace with:
 
 ```text
-const SAVE_KEY = "open-space-explorer-moon-test",
+const SAVE_KEY = "open-space-explorer-moon-test";
 ```
 
 You now have a new island with its own ground, ore and flight gravity. Undo the last two edits when you finish testing.
@@ -331,22 +325,22 @@ You now have a new island with its own ground, ore and flight gravity. Undo the 
 
 These parts are the same for every planet until you change them:
 
-| Part                    | Where                                          | Suggestion                                                   |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
-| Walking gravity (22)    | `walk()` in `main.js`                          | Use `this.planet.gravity * 2.2`, which is still 22 on Pebble |
-| Grass, sand and paths   | `buildMaterial()` in `terrain.js`              | Read colours from the planet                                 |
-| Island shape and sea    | `buildHeights()`                               | Raise `height` above 2 everywhere for no coast               |
-| Plants                  | `Scenery` in `world.js`                        | Give each planet its own list of `plant(...)` lines          |
-| Sky, sea and continents | `Sky` in `world.js`                            | Add planet colours as uniforms, as `uSun` does               |
-| Fog colour              | `DAY_FOG` in `main.js`                         | Read from the planet                                         |
-| Buildings               | `load()` in `main.js`                          | Only add the Forge and shop on Pebble                        |
-| Sky darkening           | `smoothstep(1800., 5600., uAlt)` in `world.js` | Tie to `spaceAt`                                             |
-| "Space" label           | `5000` in `main.js`, several places            | Use `this.planet.spaceAt`                                    |
+| Part                    | Where                                                    | Suggestion                                                   |
+| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| Walking gravity (22)    | `GRAVITY` in `walking.js`                                | Use `game.planet.gravity * 2.2`, which is still 22 on Pebble |
+| Grass, sand and paths   | `ground.frag.glsl`                                       | Read colours from the planet                                 |
+| Island shape and sea    | `buildHeights()` in `terrain.js`                         | Raise `height` above 2 everywhere for no coast               |
+| Plants                  | `PLANT_KINDS` in `plant-kinds.js`                        | Give each planet its own list                                |
+| Sky, sea and continents | `sky.frag.glsl`, `sea.frag.glsl`                         | Add planet colours to `uniforms` in `sky.js`, as `uSun` does |
+| Fog colour              | `DAY_FOG` in `view.js`                                   | Read from the planet                                         |
+| Buildings               | `load()` in `game.js`                                    | Only add the Forge and shop on Pebble                        |
+| Sky darkening           | `smoothstep(1800., 5600., uAltitude)` in `sky.frag.glsl` | Tie to `spaceAt`                                             |
+| "Space" label           | `SPACE` in `flying.js`, `5000` in `flight-display.js`    | Use `game.planet.spaceAt`                                    |
 
 ### Stage 3: travel
 
 1. **Save per planet.** `edits`, `ore`, `pos` and `pad` belong to one planet. Move them into something like `state.worlds.home` and `state.worlds.moon`, and add `state.planet`. Convert old saves in `read()`.
-2. **Choose where to go.** In `map()` in `ui.js`, add a Travel button to planets without `soon`. Show it only once the player has reached orbit (`state.orbits > 0`).
+2. **Choose where to go.** In `map()` in `menus.js`, add a Travel button to planets without `soon`. Show it only once the player has reached orbit (`state.orbits > 0`).
 3. **Switch.** Save, set `state.planet`, then call `location.reload()`. The constructor picks `PLANETS[this.state.planet]`. A reload is simple and frees all the memory. Swapping without one means removing and disposing of every part of the old world.
 4. **Goals.** Give each planet its own list, and save progress for each.
 

@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { Scene, Vector3 } from "three";
 import { PLANETS } from "../src/data.js";
-import { SITES, Terrain } from "../src/terrain.js";
-import { Puffs, Scenery, Sky } from "../src/world.js";
+import { SITES, Terrain } from "../src/world/terrain.js";
+import { Puffs } from "../src/world/particles.js";
+import { Scenery } from "../src/world/scenery.js";
+import { Sky } from "../src/world/sky.js";
 
 describe("plants", () => {
   let plants, terrain;
@@ -107,7 +109,7 @@ test("the sky knows how high the camera is", () => {
   const scene = new Scene();
   const sky = new Sky(scene, new Terrain(scene, PLANETS.home));
   sky.update({ position: new Vector3(0, 3000, 0) });
-  expect(sky.uniforms.uAlt.value).toBeCloseTo(3000);
+  expect(sky.uniforms.uAltitude.value).toBeCloseTo(3000);
   expect(sky.halo.visible).toBe(true);
   sky.update({ position: new Vector3(0, 10, 0) });
   expect(sky.halo.visible).toBe(false);
