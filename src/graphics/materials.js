@@ -4,8 +4,8 @@ import { addCode } from "./shaders.js";
 import { SURFACE_TEXTURE } from "./surfaces.js";
 import toonVertex from "./shaders/toon.vert.glsl?raw";
 import toonFragment from "./shaders/toon.frag.glsl?raw";
-import outlineVertex from "./shaders/outline.vert?raw";
-import outlineFragment from "./shaders/outline.frag?raw";
+import outlineVertex from "./shaders/outline.vert.glsl?raw";
+import outlineFragment from "./shaders/outline.frag.glsl?raw";
 
 export const INK = 0x0f0b10;
 export const sharedUniforms = {

@@ -8,6 +8,7 @@ const FEET = [0.38, 0.38];
 const BODY = [FEET, [0.85, 0.34], [1.3, 0.3]];
 const HEAD_ROOM = 1.75; // needed to step up
 const STEP_HEIGHT = 0.42;
+const PAD_RADIUS = [0, 2.75, 5.6, 5.6]; // for each level of launch pad
 
 // Points all around a ball: straight down, straight up, and three rings of eight.
 const DIRECTIONS = [new Vector3(0, -1, 0), new Vector3(0, 1, 0)];
@@ -25,15 +26,14 @@ const wayOut = new Vector3(),
   spot = new Vector3();
 
 export function collide(game) {
-  const { player } = game;
+  const { player, rocket, state } = game;
   collideWithGround(game);
   game.plants.solid(player.pos, 0.3, (x, z, radius) =>
     keepAway(player, x, z, radius),
   );
   keepOutOfBuilding(player, game.forge, 3.9, 3.2, -0.2);
   keepOutOfBuilding(player, game.shop, 4, 3.4, -0.6);
-  standOnPad(game);
-  const { rocket } = game;
+  standOn(player, SITES.pad, PAD_RADIUS[state.pad], PAD_TOP[state.pad]);
   if (rocket.visible)
     keepAway(
       player,
@@ -183,16 +183,13 @@ function keepOutOfBuilding({ pos }, building, halfWidth, halfDepth, centreZ) {
   pos.z = building.position.z - x * sin + z * cos;
 }
 
-function standOnPad(game) {
-  const { player, state } = game,
-    radius = [0, 2.75, 5.6, 5.6][state.pad],
-    top = SITES.pad.y + PAD_TOP[state.pad] - 0.02,
-    distance = Math.hypot(
-      player.pos.x - SITES.pad.x,
-      player.pos.z - SITES.pad.z,
-    );
-  if (distance >= radius || player.pos.y >= top) return;
-  player.pos.y = Math.min(top, player.pos.y + 0.15);
-  player.vel.y = Math.max(0, player.vel.y);
+/** Lifts the player onto a low, round platform. height: how far the top is above the place. */
+function standOn(player, place, radius, height) {
+  const { pos, vel } = player,
+    top = place.y + height - 0.02,
+    distance = Math.hypot(pos.x - place.x, pos.z - place.z);
+  if (distance >= radius || pos.y >= top) return;
+  pos.y = Math.min(top, pos.y + 0.15);
+  vel.y = Math.max(0, vel.y);
   player.ground = true;
 }

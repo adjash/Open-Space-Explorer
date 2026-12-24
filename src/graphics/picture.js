@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { sharedUniforms } from "./materials.js";
 
 import "./shaders.js";
-import fullScreen from "./shaders/full-screen.vert?raw";
-import cornerShadow from "./shaders/corner-shadow.frag?raw";
-import finish from "./shaders/finish.frag?raw";
+import fullScreen from "./shaders/full-screen.vert.glsl?raw";
+import cornerShadow from "./shaders/corner-shadow.frag.glsl?raw";
+import finish from "./shaders/finish.frag.glsl?raw";
 
 export class Picture {
   constructor(renderer) {

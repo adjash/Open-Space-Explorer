@@ -11,7 +11,7 @@ const UP = new Vector3(0, 1, 0),
   // sideways and upwards, as seen from the sun
   SHADOW_RIGHT = new Vector3().crossVectors(UP, SUN).normalize(),
   SHADOW_UP = new Vector3().crossVectors(SUN, SHADOW_RIGHT);
-const DAY_FOG = new Color(0xd9c19a), // matches the horizon in graphics/shaders/sky.frag
+const DAY_FOG = new Color(0xd9c19a), // matches the horizon in graphics/shaders/sky.frag.glsl
   CAVE_FOG = new Color(0x1a130f);
 
 /** How much of the remaining distance to cover in this frame, for smooth movement. */

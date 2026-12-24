@@ -11,8 +11,8 @@ import { boulder, shard, Kit } from "../graphics/shapes.js";
 import { seededRandom } from "../maths.js";
 import { SolidBall } from "./solid-shapes.js";
 import { BEDROCK } from "./terrain.js";
-import sparkleVertex from "../graphics/shaders/sparkle.vert?raw";
-import sparkleFragment from "../graphics/shaders/sparkle.frag?raw";
+import sparkleVertex from "../graphics/shaders/sparkle.vert.glsl?raw";
+import sparkleFragment from "../graphics/shaders/sparkle.frag.glsl?raw";
 
 // Rough lumps in veins. Only the ones near the player are drawn.
 // Ore is found by the 8 m block it is in. Number keys are much quicker to look up than text.
