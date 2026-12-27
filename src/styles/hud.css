@@ -1,0 +1,215 @@
+/* What you see while walking. */
+#goal {
+  z-index: 2;
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: 318px;
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  padding: 13px 17px 15px;
+  box-shadow: 0 6px 0 var(--ink);
+
+  &.pulse {
+    animation: pulse 0.6s;
+  }
+  small {
+    color: #6a5a86;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  p {
+    margin: 0 0 9px;
+    font-size: 15px;
+  }
+}
+@keyframes pulse {
+  40% {
+    transform: scale(1.07) rotate(-1deg);
+    background: #fff3c4;
+  }
+}
+
+#money {
+  position: absolute;
+  right: 22px;
+  top: 18px;
+  font-size: 38px;
+  color: var(--yel);
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+}
+
+#bag {
+  position: absolute;
+  right: 22px;
+  top: 74px;
+  width: 200px;
+  color: #fff;
+  font-weight: 600;
+  text-shadow:
+    0 0 4px var(--ink),
+    0 2px 0 var(--ink);
+  text-align: right;
+
+  .bar i {
+    background: var(--teal);
+  }
+  &.full .bar i {
+    background: var(--red);
+  }
+}
+#bagItems {
+  margin-top: 7px;
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+  font-size: 15px;
+
+  i {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    margin-left: 7px;
+    vertical-align: -1px;
+  }
+}
+
+#depth {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-weight: 600;
+  text-shadow:
+    0 0 4px var(--ink),
+    0 2px 0 var(--ink);
+  font-size: 18px;
+}
+
+/* The dot you aim with */
+#cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+
+  i {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--ink);
+  }
+  &.hit i {
+    width: 18px;
+    height: 18px;
+    margin: -9px;
+    background: var(--yel);
+  }
+  &.no i {
+    background: var(--red);
+  }
+}
+
+#prompt {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 19px;
+  text-shadow:
+    0 0 5px var(--ink),
+    0 2px 0 var(--ink);
+  display: grid;
+  gap: 7px;
+
+  .bar {
+    width: 220px;
+    margin: auto;
+  }
+}
+
+/* Jetpack fuel */
+#jet {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  width: 180px;
+  margin-left: -90px;
+
+  i {
+    background: #6fe0ff;
+  }
+}
+
+/* Key reminders in the corner: #keys while walking, #fkeys in flight */
+#keys,
+#fkeys {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  text-shadow:
+    0 0 4px var(--ink),
+    0 1px 0 var(--ink);
+}
+
+/* Map pins over the places you can go */
+#marks {
+  div {
+    position: absolute;
+    left: 0;
+    top: 0;
+    text-align: center;
+    color: #fff;
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    text-shadow:
+      0 0 4px var(--ink),
+      0 1px 0 var(--ink);
+    will-change: transform;
+
+    &::before {
+      content: "";
+      display: block;
+      width: 20px;
+      height: 20px;
+      margin: 0 auto 7px;
+      background: #fff;
+      border: 4px solid var(--ink);
+      border-radius: 50% 50% 50% 8%;
+      transform: rotate(-45deg);
+    }
+  }
+  .goal::before {
+    background: var(--yel);
+    width: 30px;
+    height: 30px;
+    animation: bob 1s infinite alternate ease-in-out;
+  }
+}
+@keyframes bob {
+  to {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+}

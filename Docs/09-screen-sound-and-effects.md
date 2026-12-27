@@ -29,7 +29,7 @@ Add after it:
 <div id="deepest"></div>
 ```
 
-2. The style. In `src/style.css`, find:
+2. The style. In `src/styles/hud.css`, find:
 
 ```text
 #cross {
