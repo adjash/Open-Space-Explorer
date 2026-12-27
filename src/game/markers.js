@@ -82,8 +82,9 @@ function placeLabel(game, label, marker, isGoal) {
   label.style.display = position ? "" : "none";
   if (!position) return;
   const { x, y, distance } = position,
-    left = ((x + 1) / 2) * innerWidth,
-    top = ((1 - y) / 2) * innerHeight;
+    scale = game.state.uiScale,
+    left = (((x + 1) / 2) * innerWidth) / scale,
+    top = (((1 - y) / 2) * innerHeight) / scale;
   label.className = isGoal ? "goal" : "";
   label.textContent = `${marker.name} ${distance.toFixed(0)} m`;
   label.style.transform = `translate(${left}px,${top}px) translate(-50%,-100%)`;

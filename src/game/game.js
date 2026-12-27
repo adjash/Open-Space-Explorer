@@ -64,6 +64,7 @@ const newSave = () => ({
   vol: 0.7,
   sens: 1,
   gfx: "auto",
+  uiScale: 1,
   pos: null,
   edits: "",
   ore: [],
@@ -118,6 +119,7 @@ export class Game {
     this.swingResult = "miss";
     this.viewAngle = 0;
     this.ui = new Menus(this);
+    this.setUiScale(this.state.uiScale);
     this.gamepad = new Gamepad(this);
     this.pacer = new Pacer();
     this.setGfx(this.state.gfx);
@@ -139,6 +141,10 @@ export class Game {
     this.pacer.reset();
     this.renderer.setPixelRatio(this.pixelRatio);
     this.picture.setSimple(quality === "fast");
+  }
+  setUiScale(scale) {
+    this.state.uiScale = scale;
+    document.documentElement.style.setProperty("--ui-scale", scale);
   }
   tune(frameTime) {
     if (this.state.gfx !== "auto" || frameTime > 200) return;

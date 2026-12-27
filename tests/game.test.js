@@ -462,6 +462,7 @@ describe("saving", () => {
         "vol",
         "sens",
         "gfx",
+        "uiScale",
         "pos",
         "edits",
         "ore",

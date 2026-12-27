@@ -41,6 +41,8 @@ export class UI {
       if (event.target.id === "sens")
         this.game.state.sens = +event.target.value;
       if (event.target.id === "gfx") this.game.setGfx(event.target.value);
+      if (event.target.id === "uiScale")
+        this.game.setUiScale(+event.target.value);
     });
   }
   tip(title, text, time = 9) {
@@ -290,15 +292,31 @@ export class UI {
     this.show(
       `${this.head("Field guide")}<main><dl class="guide">
       <dt>{move}</dt><dd>Walk. Hold {run} to run, {jump} to jump or use a jetpack.</dd><dt>${input.pad ? "{dig}" : "Left mouse"}</dt><dd>Dig. Coloured glints are ore hidden in the ground nearby.</dd><dt>{use}</dt><dd>Talk to Rusty, open the Rocket Shop, or use the launch pad.</dd><dt>{build}</dt><dd>Hold at the launch site to build or upgrade the pad.</dd><dt>{taxi}</dt><dd>Hold to call the Mole Taxi back to town. It keeps 15% of your bag.</dd></dl>
-      <h3 style="margin:8px 0 0">Controller</h3><p id="controller-status" style="margin:0"></p>
-      <h3 style="margin:8px 0 0">What is down there</h3>${Object.values(ITEMS)
+      <h3 style="margin:8px 0 0">Controller</h3>
+      <p id="controller-status" style="margin:0"></p>
+      <h3 style="margin:8px 0 0">What is down there</h3>
+      ${Object.values(ITEMS)
         .filter((item) => item.depth)
         .map(
           (item) =>
             `<div class="row"><div><h3><i class="dot" style="background:${cssColor(item.color)}"></i>${item.name}</h3><p>${item.depth[0] ? `${item.depth[0]} to ${item.depth[1]} m down` : `Surface to ${item.depth[1]} m down`}</p></div><b>${cash(item.price)}</b></div>`,
         )
         .join("")}
-      <label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value="${state.vol}"></label><label>Look speed<input id="sens" type="range" min=".3" max="2.5" step=".1" value="${state.sens}"></label><label>Graphics <select id="gfx">${[
+      <label>UI Scale</label>
+      <label>UI size <select id="uiScale">${[
+        [0.8, "Small"],
+        [1, "Normal"],
+        [1.25, "Large"],
+        [1.5, "Largest"],
+      ]
+        .map(
+          ([value, label]) =>
+            `<option value="${value}" ${state.uiScale === value ? "selected" : ""}>${label}</option>`,
+        )
+        .join("")}</select></label>
+      <label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value="${state.vol}"></label>
+      <label>Look speed<input id="sens" type="range" min=".3" max="2.5" step=".1" value="${state.sens}"></label>
+      <label>Graphics <select id="gfx">${[
         ["auto", "Automatic"],
         ["sharp", "Sharpest"],
         ["fast", "Fastest"],
