@@ -165,5 +165,5 @@ Replace with:
 - `curve` sets the dead zone (0.15) and how gentle small stick movements are (`1.6`).
 - `game.gamepad.rumble(strong, weak, milliseconds)` shakes the controller. Strengths run from 0 to 1.
 - `src/interface/controller-support.js` handles browser differences. `inStandardOrder` fixes controllers whose buttons arrive in another order, and `controllerStatus` writes the controller line in the field guide.
-- Firefox on a Mac can't see Xbox controllers over a cable. Use Bluetooth or Chrome.
+- Firefox on a Mac can't see Xbox controllers over a cable. Use Bluetooth, Safari or Chrome.
 - Menus need no work: any `<button>` in a menu can be reached with the controller.

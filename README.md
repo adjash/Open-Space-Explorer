@@ -37,7 +37,7 @@ Connect it, click on the game, then press any button. On-screen prompts switch t
 **On a Mac, Firefox can't see Xbox controllers over a cable** ([Firefox bug 1609068](https://bugzilla.mozilla.org/show_bug.cgi?id=1609068)). Either:
 
 - connect it by Bluetooth: unplug it, hold the pair button until the Xbox logo flashes quickly, then pick it in System Settings > Bluetooth ([Apple's steps](https://support.apple.com/111101)), or
-- keep the cable and play in Chrome.
+- keep the cable and play in Safari or Chrome.
 
 The field guide in the game says whether a controller was found.
 
