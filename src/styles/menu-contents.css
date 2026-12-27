@@ -1,0 +1,177 @@
+/* Everything that goes inside a menu. */
+
+/* What the shopkeeper says */
+.say {
+  margin: 0;
+  padding: 11px 20px;
+  background: var(--soft);
+  border-bottom: 3px solid #2a1f3d22;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 13px 20px 3px;
+
+  button {
+    padding: 6px 13px;
+    box-shadow: none;
+  }
+  .new {
+    background: #fff0bd;
+  }
+  .on {
+    background: var(--ink);
+    color: #fff;
+  }
+}
+
+/* A group of buttons where you pick one */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    padding: 7px 13px;
+    box-shadow: none;
+  }
+  .on {
+    background: var(--teal);
+  }
+  em {
+    margin-left: 7px;
+    font-style: normal;
+    font-size: 13px;
+    color: #b4560a;
+  }
+}
+
+/* One thing for sale: words on the left, price on the right */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 13px;
+  align-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 11px 14px;
+
+  &.on {
+    background: #e2fbf3;
+    border-color: #12806f;
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.1;
+  }
+  p {
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: #54476e;
+  }
+  em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 14px;
+    color: #12806f;
+  }
+}
+/* Ore colour */
+.dot {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  vertical-align: -3px;
+  margin-right: 8px;
+}
+
+/* Rocket Shop: numbers for the whole rocket, and what is missing */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  font-size: 14px;
+
+  b {
+    display: block;
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .bad b {
+    color: #d13226;
+  }
+}
+.need {
+  margin: 0;
+  color: #b52a20;
+  font-weight: 600;
+}
+
+/* Star map */
+.planets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+
+  div {
+    text-align: center;
+    font-size: 15px;
+  }
+  i {
+    display: block;
+    width: 92px;
+    height: 92px;
+    margin: 6px auto 10px;
+    border-radius: 50%;
+    border: 4px solid var(--ink);
+    box-shadow: inset -15px -11px 0 #2a1f3d33;
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+}
+
+/* Field guide: keys on the left, what they do on the right */
+.guide {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px 15px;
+  align-items: baseline;
+  margin: 0;
+
+  dt {
+    text-align: right;
+  }
+  dd {
+    margin: 0;
+  }
+}
+
+/* After a flight */
+.result {
+  text-align: center;
+
+  strong {
+    font: 400 60px/1 "Lilita One";
+    display: block;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: grid;
+    gap: 5px;
+  }
+  li {
+    background: #fff0bd;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-weight: 600;
+  }
+}

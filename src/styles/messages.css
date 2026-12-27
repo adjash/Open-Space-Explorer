@@ -1,0 +1,72 @@
+/* Tips in the corner, big words in the middle, and the fade to dark. */
+#tips {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px;
+}
+.tip {
+  max-width: 370px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 16px;
+  padding: 12px 16px;
+  font-size: 16px;
+  animation: in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  &.out {
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  b {
+    color: var(--yel);
+    font-size: 18px;
+    display: block;
+  }
+}
+@keyframes in {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+}
+
+#big {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding-bottom: 24vh;
+
+  div {
+    font: 400 58px/1 "Lilita One";
+    color: var(--yel);
+    -webkit-text-stroke: 11px var(--ink);
+    paint-order: stroke fill;
+    animation: pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  span {
+    display: block;
+    font-size: 27px;
+    color: #fff;
+    -webkit-text-stroke-width: 8px;
+    margin-top: 10px;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+#fade {
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity 0.35s;
+
+  &.on {
+    opacity: 1;
+  }
+}

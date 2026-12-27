@@ -9,13 +9,13 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 | `src/main.js`           | Starts the game                                                                                             |
 | `src/data.js`           | Numbers and text: planets, ores, tools, upgrades, rocket parts, pads, goals                                 |
 | `src/maths.js`          | Small sums used everywhere, random numbers and noise                                                        |
-| `src/style.css`         | How menus and HUD look                                                                                      |
 | `src/game/`             | What happens when you play                                                                                  |
 | `src/world/`            | The island and everything on it                                                                             |
 | `src/models/`           | The shapes of buildings, people, tools, rockets and plants, built in code                                   |
 | `src/graphics/`         | How things are drawn: materials, textures, ink lines                                                        |
 | `src/graphics/shaders/` | Code that runs on the graphics card, one file for each thing it draws                                       |
 | `src/interface/`        | Menus, controller and sound                                                                                 |
+| `src/styles/`           | How menus, HUD and title screen look                                                                        |
 | `src/test-world/`       | A separate map for trying new things. See [Test world](11-test-world.md)                                    |
 | `index.html`            | The empty HUD, menu and title screen elements                                                               |
 | `public/`               | Sound files, and surface photos with ink lines                                                              |
@@ -66,6 +66,23 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 | `interface/controller.js`         | Xbox controller, and the button names shown on screen           |
 | `interface/controller-support.js` | Evens out how browsers report controllers                       |
 | `interface/sound.js`              | Sounds                                                          |
+
+### `src/styles/`
+
+`main.css` loads the others in order. `index.html` loads `main.css`.
+
+| File                | What is in it                                               |
+| ------------------- | ----------------------------------------------------------- |
+| `base.css`          | Main colours, fonts and the UI size                         |
+| `controls.css`      | Buttons, bars, sliders, dropdowns and key names             |
+| `hud.css`           | What you see while walking                                  |
+| `flight.css`        | What you see while flying                                   |
+| `messages.css`      | Tips, big words and the fade to dark                        |
+| `menus.css`         | The menu window: header, middle and footer                  |
+| `menu-contents.css` | What goes in a menu: tabs, shop rows, star map, field guide |
+| `title.css`         | The title screen                                            |
+
+Rules are nested: a rule inside `#goal { }` only affects things inside the goal box, and `&.pulse` means the goal box itself while it has the class `pulse`. This is ordinary CSS, so there is nothing to install.
 
 ## Shaders
 

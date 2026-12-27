@@ -1,5 +1,4 @@
 // Starts the game. Everything else is in the folders next to this file.
-import "./style.css";
 import { Game } from "./game/game.js";
 
 // `pnpm test-world` starts a separate map for trying things out. It is left out of the real game.

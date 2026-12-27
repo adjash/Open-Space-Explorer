@@ -1,0 +1,119 @@
+/* Pieces used on every screen: buttons, bars, sliders and key names. */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--white);
+  padding: 9px 16px;
+  box-shadow: 0 4px 0 var(--ink);
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+  &:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  &:disabled {
+    background: #d5dbe6;
+    color: #6a6480;
+    cursor: not-allowed;
+    box-shadow: 0 4px 0 #6a6480;
+    border-color: #6a6480;
+  }
+}
+/* The main button on a screen */
+.go {
+  background: var(--yel);
+  font-size: 22px;
+  padding: 11px 26px;
+}
+/* A quieter button */
+.soft {
+  background: var(--soft);
+}
+
+select {
+  font: inherit;
+  color: inherit;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px 10px;
+  background: #fff;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--red);
+}
+
+/* Progress bars */
+.bar {
+  height: 12px;
+  background: #2a1f3d55;
+  border: 3px solid var(--ink);
+  border-radius: 9px;
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--yel);
+    border-radius: 4px;
+  }
+}
+
+/* Key names, and controller buttons (.pad) */
+kbd {
+  font:
+    600 14px Fredoka,
+    sans-serif;
+  display: inline-block;
+  min-width: 25px;
+  text-align: center;
+  text-shadow: none;
+  padding: 1px 7px;
+  margin: 0 2px;
+  background: #fff;
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--ink);
+
+  &.pad {
+    border-radius: 14px;
+    background: #3a3152;
+    color: #fff;
+    min-width: 28px;
+
+    &.a {
+      background: #3f9e3a;
+    }
+    &.b {
+      background: #d8412f;
+    }
+    &.x {
+      background: #2a78d6;
+    }
+    &.y {
+      background: #ffc933;
+      color: var(--ink);
+    }
+  }
+}
+
+/* While a controller is in use, .foc is the highlighted button */
+.usepad {
+  cursor: none;
+
+  .foc {
+    outline: 5px solid var(--blue);
+    outline-offset: 3px;
+  }
+}

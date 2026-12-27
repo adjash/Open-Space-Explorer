@@ -1,0 +1,73 @@
+/* Main colours, fonts, and the layers that cover the whole screen. */
+:root {
+  --ink: #2a1f3d;
+  --yel: #ffc933;
+  --red: #ff5a4d;
+  --blue: #3fa9f5;
+  --teal: #2fc7b0;
+  --white: #fff;
+  --soft: #eaf4ff;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #7fd4ff;
+  color: var(--ink);
+  font:
+    500 16px/1.35 Fredoka,
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+h1,
+h2,
+h3,
+b,
+.go,
+#money {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* The 3D picture */
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#hud,
+#flight,
+#tips,
+#big,
+#fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The UI size setting changes --ui-scale. */
+#hud,
+#flight,
+#tips,
+#big,
+#panel {
+  zoom: var(--ui-scale, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}

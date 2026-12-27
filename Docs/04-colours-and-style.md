@@ -2,19 +2,19 @@
 
 Colours live in five places. Change the ones you need.
 
-| What                       | Where                                                                 |
-| -------------------------- | --------------------------------------------------------------------- |
-| Menus and HUD              | `src/style.css`, plus one colour per menu in `src/interface/menus.js` |
-| Outlines                   | `INK` in `src/graphics/materials.js`, and `--ink` in `src/style.css`  |
-| Ground, grass, sand, paths | `src/graphics/shaders/ground.frag.glsl`                               |
-| Sky, sea, sun and moon     | `sky.frag.glsl` and `sea.frag.glsl` in the same folder                |
-| Buildings, rockets, trees  | The files in `src/models/`                                            |
+| What                       | Where                                                                      |
+| -------------------------- | -------------------------------------------------------------------------- |
+| Menus and HUD              | `src/styles/`, plus one colour per menu in `src/interface/menus.js`        |
+| Outlines                   | `INK` in `src/graphics/materials.js`, and `--ink` in `src/styles/base.css` |
+| Ground, grass, sand, paths | `src/graphics/shaders/ground.frag.glsl`                                    |
+| Sky, sea, sun and moon     | `sky.frag.glsl` and `sea.frag.glsl` in the same folder                     |
+| Buildings, rockets, trees  | The files in `src/models/`                                                 |
 
 Ore colours are `color` in `ITEMS` in `src/data.js`. They set the ore, glints, bag dots and field guide together.
 
 ## Menus and HUD
 
-The main colours are at the top of `src/style.css`:
+The main colours are at the top of `src/styles/base.css`:
 
 ```css
 :root {
@@ -38,7 +38,7 @@ The main colours are at the top of `src/style.css`:
 | `--teal` | Bag bar                                         |
 | `--soft` | Quiet buttons and speech strips                 |
 
-Example: a mint and navy scheme. In `src/style.css`, find:
+Example: a mint and navy scheme. In `src/styles/base.css`, find:
 
 ```text
   --ink: #2a1f3d;
@@ -52,7 +52,7 @@ Replace with:
   --yel: #5fe3b0;
 ```
 
-A few shades are written out in full, such as `#fff7dc` for menu footers and `#2a1f3d55` behind bars. Search the file for `#` to find them.
+A few shades are written out in full, such as `#fff7dc` for menu footers and `#2a1f3d55` behind bars. Search `src/styles/` for `#` to find them.
 
 **Menu headers.** Each menu passes its colour as the last value of `this.show(...)` in `src/interface/menus.js`:
 
@@ -69,8 +69,8 @@ A few shades are written out in full, such as `#fff7dc` for menu footers and `#2
 **Fonts.** Lilita One is for headings and Fredoka for text. To change one:
 
 1. Run `pnpm add @fontsource/your-font`.
-2. Change the `@import` at the top of `style.css`.
-3. Replace the font name everywhere in `style.css`.
+2. Change the `@import` at the top of `src/styles/main.css`.
+3. Replace the font name everywhere in `src/styles/`.
 4. Shop signs use `"Lilita One"` in `signTexture()` in `src/graphics/shapes.js`. Change it there too.
 
 ## Two kinds of number

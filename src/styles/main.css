@@ -1,0 +1,12 @@
+@import "@fontsource/lilita-one";
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/600.css";
+
+@import "./base.css";
+@import "./controls.css";
+@import "./hud.css";
+@import "./messages.css";
+@import "./menus.css";
+@import "./menu-contents.css";
+@import "./flight.css";
+@import "./title.css";

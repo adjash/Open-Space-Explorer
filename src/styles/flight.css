@@ -1,0 +1,134 @@
+/* What you see while flying. Its key reminders share a rule with #keys in hud.css. */
+
+/* Height */
+#alt {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 0 5px var(--ink);
+
+  b {
+    display: block;
+    font-size: 62px;
+    line-height: 1;
+    -webkit-text-stroke: 10px var(--ink);
+    paint-order: stroke fill;
+    font-variant-numeric: tabular-nums;
+  }
+  em {
+    display: block;
+    font-style: normal;
+    color: var(--yel);
+  }
+}
+
+/* The bar on the left, with you (#me) and your record (#rec) on it */
+#ladder {
+  position: absolute;
+  left: 34px;
+  top: 40px;
+  bottom: 60px;
+  width: 16px;
+  background: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+
+  span {
+    position: absolute;
+    left: 20px;
+    transform: translateY(50%);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    text-shadow:
+      0 0 4px var(--ink),
+      0 1px 0 var(--ink);
+
+    &.got {
+      color: var(--yel);
+    }
+  }
+  i {
+    position: absolute;
+    left: 50%;
+    border: 4px solid var(--ink);
+    border-radius: 50%;
+  }
+}
+#me {
+  width: 28px;
+  height: 28px;
+  margin: 0 0 -14px -14px;
+  background: var(--red);
+  z-index: 2;
+}
+#rec {
+  width: 18px;
+  height: 18px;
+  margin: 0 0 -9px -9px;
+  background: var(--yel);
+}
+
+#fuel {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  width: 220px;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 0 4px var(--ink);
+  display: grid;
+  gap: 8px;
+
+  .bar {
+    height: 20px;
+  }
+}
+/* Booster fuel */
+#bf .bar i {
+  background: #ff7ab8;
+}
+
+/* Steering dial */
+#dial {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  text-align: center;
+
+  canvas {
+    width: 150px;
+    height: 150px;
+    display: block;
+    margin: auto;
+  }
+  p {
+    margin: 5px 0 0;
+    color: #fff;
+    font-weight: 600;
+    text-shadow:
+      0 0 5px var(--ink),
+      0 1px 0 var(--ink);
+  }
+}
+
+/* What to do next */
+#fmsg {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-weight: 600;
+  font-size: 22px;
+  text-align: center;
+  text-shadow:
+    0 0 6px var(--ink),
+    0 2px 0 var(--ink);
+}

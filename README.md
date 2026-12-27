@@ -80,6 +80,7 @@ src/world/      the island: diggable ground, ore, sky, sea, plants, smoke
 src/models/     every model, built in code
 src/graphics/   materials, textures and ink lines, with the shaders in their own folder
 src/interface/  menus, Xbox controller and sound
+src/styles/     how the menus, HUD and title screen look, one file per area
 src/test-world/ a separate map for trying new things, left out of the real game
 tests/          automatic checks, run with pnpm test
 ```
