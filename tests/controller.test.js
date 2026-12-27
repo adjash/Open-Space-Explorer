@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Gamepad, input } from "../src/interface/controller.js";
 
 const A = 0,
@@ -121,5 +121,84 @@ describe("button names on screen", () => {
   });
   test("unknown names are left alone", () => {
     expect(input.text("{nothing}")).toBe("{nothing}");
+  });
+});
+
+describe("differences between browsers", () => {
+  const FIREFOX_ON_MAC =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0";
+  const useBrowser = (userAgent) =>
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  const addStatusLine = () => {
+    document.body.innerHTML = '<p id="controller-status"></p>';
+    return document.querySelector("#controller-status");
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  describe("a newer Xbox controller over Bluetooth in Firefox on a Mac", () => {
+    beforeEach(() => {
+      useBrowser(FIREFOX_ON_MAC);
+      controller = {
+        id: "045e-0b20-Xbox Wireless Controller",
+        connected: true,
+        mapping: "",
+        axes: [0, 0, 0, 0, 0, 0, 0],
+        buttons: Array.from({ length: 15 }, () => ({
+          pressed: false,
+          value: 0,
+        })),
+      };
+    });
+    test("nothing is pressed before it is touched", () => {
+      expect(gamepad.read().buttons.some(({ pressed }) => pressed)).toBe(false);
+    });
+    test("its X button opens things", () => {
+      button(3, true);
+      expect(game.press).toHaveBeenCalledWith("KeyE");
+    });
+    test("its right trigger digs, and stops", () => {
+      controller.axes[5] = 1;
+      gamepad.poll(1 / 60);
+      expect(game.mouse).toBe(true);
+      controller.axes[5] = -1;
+      gamepad.poll(1 / 60);
+      expect(game.mouse).toBe(false);
+    });
+    test.each([
+      ["up", -1, [12]],
+      ["up and right", -5 / 7, [12, 15]],
+      ["right", -3 / 7, [15]],
+      ["down", 1 / 7, [13]],
+      ["left", 5 / 7, [14]],
+      ["nothing", -9 / 7, []],
+    ])("its D-pad reports %s", (name, axis, expected) => {
+      controller.axes[6] = axis;
+      const pressed = gamepad
+        .read()
+        .buttons.flatMap((state, index) => (state.pressed ? [index] : []));
+      expect(pressed).toEqual(expected);
+    });
+  });
+
+  test("the field guide says when a controller is ready", () => {
+    const line = addStatusLine();
+    gamepad.poll(1 / 60);
+    expect(line.textContent).toContain("ready to use");
+  });
+  test("the field guide explains the Firefox cable problem on a Mac only", () => {
+    const line = addStatusLine();
+    navigator.getGamepads = () => [null, null];
+    gamepad.poll(1 / 60);
+    expect(line.textContent).not.toContain("cable");
+    useBrowser(FIREFOX_ON_MAC);
+    gamepad.poll(1 / 60);
+    expect(line.textContent).toContain("over a cable");
+  });
+  test("the field guide warns about an unknown button order", () => {
+    const line = addStatusLine();
+    controller.mapping = "";
+    controller.id = "1234-5678-Mystery";
+    gamepad.poll(1 / 60);
+    expect(line.textContent).toContain("Mystery");
   });
 });

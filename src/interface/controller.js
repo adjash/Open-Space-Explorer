@@ -1,6 +1,7 @@
 // Xbox (and any standard) controller. Buttons act as the matching keys, sticks are analogue,
 // and menus are driven by moving a highlight between buttons.
 import { clamp } from "../maths.js";
+import { controllerStatus, inStandardOrder } from "./controller-support.js";
 
 export const WALK_BUTTONS = {
   0: "Space",
@@ -83,12 +84,17 @@ export class Gamepad {
       const connected = [...navigator.getGamepads()].filter(
         (pad) => pad?.connected,
       );
-      return (
-        connected.find((pad) => pad.mapping === "standard") || connected[0]
-      );
+      const pads = connected.map(inStandardOrder);
+      return pads.find((pad) => pad.mapping === "standard") || pads[0];
     } catch {
       return null;
     }
+  }
+  /** Keeps the controller line in the field guide up to date. */
+  showStatus(pad) {
+    const line = document.querySelector("#controller-status"),
+      status = line && controllerStatus(pad);
+    if (line && line.textContent !== status) line.textContent = status;
   }
   release() {
     const game = this.game;
@@ -104,6 +110,7 @@ export class Gamepad {
   poll(dt) {
     const pad = this.read(),
       game = this.game;
+    this.showStatus(pad);
     if (!pad) {
       this.x = this.y = 0;
       return;
