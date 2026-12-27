@@ -72,6 +72,6 @@ export function controllerStatus(pad) {
   if (pad)
     return `Controller found, but this browser does not know its button order, so some buttons may be wrong. It is called "${pad.id}".`;
   if (onMac() && inFirefox())
-    return "No controller found. Firefox on a Mac cannot see Xbox controllers over a cable. Connect it by Bluetooth, or play in Chrome. Then press any button on it.";
+    return "No controller found. Firefox on a Mac cannot see Xbox controllers over a cable. Connect it by Bluetooth, or play in Safari or Chrome. Then press any button on it.";
   return "No controller found. Connect one, then press any button on it.";
 }
