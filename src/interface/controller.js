@@ -2,7 +2,7 @@
 // and menus are driven by moving a highlight between buttons.
 import { clamp } from "../maths.js";
 
-const WALK_BUTTONS = {
+export const WALK_BUTTONS = {
   0: "Space",
   2: "KeyE",
   3: "KeyB",
@@ -18,11 +18,11 @@ const FLIGHT_BUTTONS = {
   3: "KeyG",
   5: "KeyT",
 };
-const padButton = (label, className = "") =>
+export const padButton = (label, className = "") =>
     `<kbd class="pad ${className}">${label}</kbd>`,
   keyboardKeys = (...keys) => keys.map((key) => `<kbd>${key}</kbd>`).join("");
 // Every control mentioned on screen, as [keyboard, controller].
-const CONTROL_NAMES = {
+export const CONTROL_NAMES = {
   move: [keyboardKeys("W", "A", "S", "D"), padButton("Left stick", "wide")],
   tilt: [keyboardKeys("W", "A", "S", "D"), padButton("Left stick", "wide")],
   look: ["the mouse", padButton("Right stick", "wide")],

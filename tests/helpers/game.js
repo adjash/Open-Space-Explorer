@@ -33,9 +33,13 @@ vi.mock("../../src/graphics/picture.js", () => ({
 const fakeCanvasContext = () =>
   new Proxy({}, { get: (target, name) => target[name] ?? (() => {}) });
 
-/** Starts a new copy of the game. Pass a save to continue from it. */
-export async function startGame(save) {
+/**
+ * Starts a new copy of the game. Pass a save to continue from it.
+ * mode "test-world" starts the test world. saves: anything else already in the browser's storage.
+ */
+export async function startGame(save, { mode = "test", saves } = {}) {
   vi.resetModules();
+  vi.stubEnv("MODE", mode);
   const html = readFileSync("index.html", "utf8");
   document.body.className = "";
   document.body.innerHTML = html
@@ -46,6 +50,7 @@ export async function startGame(save) {
   vi.stubGlobal("requestAnimationFrame", () => 0);
   localStorage.clear();
   if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  for (const key in saves) localStorage.setItem(key, saves[key]);
 
   const { audio } = await import("../../src/interface/sound.js");
   audio.start = () => {};

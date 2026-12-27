@@ -105,7 +105,7 @@ export class UI {
   hud() {
     const { state } = this.game,
       count = this.game.bagCount(),
-      capacity = GEAR.bag[state.gear.bag].size;
+      capacity = this.game.bagSize();
     findElement("#money").textContent = cash(state.money);
     findElement("#bagText").textContent =
       count >= capacity

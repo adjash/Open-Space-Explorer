@@ -16,6 +16,7 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 | `src/graphics/`         | How things are drawn: materials, textures, ink lines                                                        |
 | `src/graphics/shaders/` | Code that runs on the graphics card, one file for each thing it draws                                       |
 | `src/interface/`        | Menus, controller and sound                                                                                 |
+| `src/test-world/`       | A separate map for trying new things. See [Test world](11-test-world.md)                                    |
 | `index.html`            | The empty HUD, menu and title screen elements                                                               |
 | `public/`               | Sound files, and surface photos with ink lines                                                              |
 | `tests/`                | Automatic checks, run with `pnpm test`. See [Test your changes](10-upgrades-and-fixes.md#test-your-changes) |

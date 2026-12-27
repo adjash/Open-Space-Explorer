@@ -298,13 +298,13 @@ Replace with:
 Then load it. In `src/game/game.js`, find:
 
 ```js
-this.planet = PLANETS.home;
+planet = PLANETS.home,
 ```
 
 Replace with:
 
 ```js
-this.planet = PLANETS.moon;
+planet = PLANETS.moon,
 ```
 
 And give it a separate save, so it can't damage your real one. In `src/game/game.js`, find:

@@ -114,11 +114,11 @@ if (this.scope) this.scope.rotation.y += dt * 0.2;
 
 There is no physics engine. A model is **not** solid until you add it to `collide()` in `src/game/collisions.js`. The ground, rocks, ore lumps and tree trunks are already solid. Pick the simplest shape that fits:
 
-| Object                            | Use      | Function              | Existing example      |
-| --------------------------------- | -------- | --------------------- | --------------------- |
-| Post, tree, barrel, statue        | Round    | `keepAway()`          | The rocket            |
-| Building, crate, wall             | Box      | `keepOutOfBuilding()` | Forge and Rocket Shop |
-| Deck, step, roof you can stand on | Platform | `standOn()`           | Launch pad            |
+| Object                            | Use      | Function             | Existing example      |
+| --------------------------------- | -------- | -------------------- | --------------------- |
+| Post, tree, barrel, statue        | Round    | `keepAway()`         | The rocket            |
+| Building, crate, wall             | Box      | The `buildings` list | Forge and Rocket Shop |
+| Deck, step, roof you can stand on | Platform | `standOn()`          | Launch pad            |
 
 Example: the telescope's post and its deck. In `src/game/collisions.js`, find:
 
@@ -141,14 +141,18 @@ It has no top, so the player can't jump over it. To limit the height, wrap it: `
 
 ### Box
 
-`keepOutOfBuilding(player, object, halfWidth, halfDepth, centreZ)` needs:
+Boxes are in the list `this.buildings`, which `load()` in `src/game/game.js` fills. Each one has:
 
-1. The object. Its position and `rotation.y` are used, so turned boxes work.
-2. Half its width, plus about 0.3 for the player.
-3. Half its depth, plus about 0.3.
-4. How far the box is shifted forwards or back from the object's middle. Usually 0.
+- `model`: the object. Its position and `rotation.y` are used, so turned boxes work.
+- `halfWidth` and `halfDepth`: half its size, plus about 0.3 for the player.
+- `centreZ`: how far the box is shifted forwards or back from the object's middle. Leave it out for 0.
+- `height`: leave it out for 7 m.
 
-For a 2 m by 3 m crate saved as `game.crate`, add `keepOutOfBuilding(player, game.crate, 1.3, 1.8, 0);`. Boxes are 7 m tall. The `7` in `building.position.y + 7` sets that for all of them.
+For a 2 m by 3 m crate saved as `this.crate`, add this to the end of `load()`:
+
+```js
+this.buildings.push({ model: this.crate, halfWidth: 1.3, halfDepth: 1.8 });
+```
 
 A room you can walk into needs one box per wall, not one box for the whole building.
 

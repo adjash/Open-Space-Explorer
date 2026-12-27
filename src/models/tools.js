@@ -81,7 +81,8 @@ function shovelBlade(width, length) {
   return blade;
 }
 
-export function tool(id) {
+/** draw(kit, gripUpright) builds a tool that is not in this file. */
+export function tool(id, draw) {
   const group = new THREE.Group(),
     kit = new Kit(),
     // hands wrap an upright handle, so build them lying down and stand them up
@@ -309,6 +310,7 @@ export function tool(id) {
       );
     gripUpright([0, 0.02, 0.1], 1);
   }
+  draw?.(kit, gripUpright);
   group.add(kit.mesh(inkMaterial(1.6)));
   if (id === "drill") {
     const drillBit = new Kit("steel").add(

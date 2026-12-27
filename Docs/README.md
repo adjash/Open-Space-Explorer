@@ -14,6 +14,7 @@ How to change, extend and maintain the game. Each guide is short and stands alon
 | [8. Rockets and flight](08-rockets-and-flight.md)              | Change parts, physics and launch pads                                  |
 | [9. Screen, sound and effects](09-screen-sound-and-effects.md) | Add messages, HUD items, sounds and particles                          |
 | [10. Upgrades and fixes](10-upgrades-and-fixes.md)             | Update packages, protect saves, keep it fast, fix common problems      |
+| [11. Test world](11-test-world.md)                             | Try new buildings, tools, ores and rockets on a separate map           |
 
 ## I want to...
 
@@ -33,6 +34,7 @@ How to change, extend and maintain the game. Each guide is short and stands alon
 | Add a room or separate scene                 | [Scenes: add a scene](07-scenes-and-planets.md#add-a-scene)                                                   |
 | Add a planet                                 | [Scenes: add a planet](07-scenes-and-planets.md#add-a-planet)                                                 |
 | Add a sound                                  | [Screen: sounds](09-screen-sound-and-effects.md#sounds)                                                       |
+| Try something new safely                     | [Test world](11-test-world.md)                                                                                |
 
 ## How to read the examples
 

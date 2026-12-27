@@ -29,13 +29,16 @@ export class Ores {
     const random = seededRandom(terrain.planet.seed * 91 + 3);
     for (const type of terrain.planet.ores) {
       const item = ITEMS[type];
+      const surfaceVeins = terrain.planet.empty
+        ? 0
+        : item.veins * (item.surface || 0);
       let veinsMade = 0;
       for (
         let tries = 0;
         veinsMade < item.veins && tries < item.veins * 60;
         tries++
       ) {
-        const onSurface = veinsMade < item.veins * (item.surface || 0),
+        const onSurface = veinsMade < surfaceVeins,
           x = (random() * 2 - 1) * 82,
           z = (random() * 2 - 1) * 82,
           surface = terrain.height(x, z);
@@ -54,11 +57,9 @@ export class Ores {
             lumpY = onSurface
               ? terrain.height(lumpX, lumpZ) + 0.12
               : surface - depth + (lump ? (random() - 0.5) * 1.8 : 0);
-          this.list.push({
-            id: this.list.length,
+          this.add({
             type,
             pos: new Vector3(lumpX, lumpY, lumpZ),
-            hp: item.hp,
             size: 0.8 + random() * 0.45,
             rotation: random() * 6.28,
             onSurface,
@@ -66,10 +67,6 @@ export class Ores {
         }
         veinsMade++;
       }
-    }
-    for (const ore of this.list) {
-      const key = this.key(ore.pos);
-      (this.grid.get(key) || this.grid.set(key, []).get(key)).push(ore);
     }
     this.meshes = {};
     const ink = inkMaterial(2);
@@ -116,6 +113,16 @@ export class Ores {
     this.glint.frustumCulled = false;
     this.glint.renderOrder = 5;
     scene.add(this.glint);
+  }
+  /** ore: { type, pos, size, rotation, onSurface } */
+  add(ore) {
+    ore.id = this.list.length;
+    ore.hp = ITEMS[ore.type].hp;
+    this.list.push(ore);
+    const key = this.key(ore.pos);
+    if (!this.grid.has(key)) this.grid.set(key, []);
+    this.grid.get(key).push(ore);
+    return ore;
   }
   key(point) {
     return gridKey(point.x >> 3, point.y >> 3, point.z >> 3);
