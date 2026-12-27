@@ -52,18 +52,19 @@ The game is plain JavaScript. [three.js](https://threejs.org/docs/) draws the 3D
 
 ### `src/graphics/` and `src/interface/`
 
-| File                         | What is in it                                                   |
-| ---------------------------- | --------------------------------------------------------------- |
-| `graphics/materials.js`      | Inked materials and outlines                                    |
-| `graphics/shapes.js`         | Shapes to build models from                                     |
-| `graphics/surfaces.js`       | What things are made of: wood, rust, stone, cloth and so on     |
-| `graphics/noise-textures.js` | Ready-made random patterns for the shaders                      |
-| `graphics/shaders.js`        | Pieces that the shaders share                                   |
-| `graphics/picture.js`        | Finishes every frame: ink lines, corner shadows, colour grading |
-| `graphics/frame-pacing.js`   | Keeps the time between frames even on fast screens              |
-| `interface/menus.js`         | Menus, HUD text and messages                                    |
-| `interface/controller.js`    | Xbox controller, and the button names shown on screen           |
-| `interface/sound.js`         | Sounds                                                          |
+| File                              | What is in it                                                   |
+| --------------------------------- | --------------------------------------------------------------- |
+| `graphics/materials.js`           | Inked materials and outlines                                    |
+| `graphics/shapes.js`              | Shapes to build models from                                     |
+| `graphics/surfaces.js`            | What things are made of: wood, rust, stone, cloth and so on     |
+| `graphics/noise-textures.js`      | Ready-made random patterns for the shaders                      |
+| `graphics/shaders.js`             | Pieces that the shaders share                                   |
+| `graphics/picture.js`             | Finishes every frame: ink lines, corner shadows, colour grading |
+| `graphics/frame-pacing.js`        | Keeps the time between frames even on fast screens              |
+| `interface/menus.js`              | Menus, HUD text and messages                                    |
+| `interface/controller.js`         | Xbox controller, and the button names shown on screen           |
+| `interface/controller-support.js` | Evens out how browsers report controllers                       |
+| `interface/sound.js`              | Sounds                                                          |
 
 ## Shaders
 

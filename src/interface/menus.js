@@ -290,6 +290,7 @@ export class UI {
     this.show(
       `${this.head("Field guide")}<main><dl class="guide">
       <dt>{move}</dt><dd>Walk. Hold {run} to run, {jump} to jump or use a jetpack.</dd><dt>${input.pad ? "{dig}" : "Left mouse"}</dt><dd>Dig. Coloured glints are ore hidden in the ground nearby.</dd><dt>{use}</dt><dd>Talk to Rusty, open the Rocket Shop, or use the launch pad.</dd><dt>{build}</dt><dd>Hold at the launch site to build or upgrade the pad.</dd><dt>{taxi}</dt><dd>Hold to call the Mole Taxi back to town. It keeps 15% of your bag.</dd></dl>
+      <h3 style="margin:8px 0 0">Controller</h3><p id="controller-status" style="margin:0"></p>
       <h3 style="margin:8px 0 0">What is down there</h3>${Object.values(ITEMS)
         .filter((item) => item.depth)
         .map(
