@@ -833,6 +833,21 @@ input[type="range"] {
   font-size: 34px;
   padding: 12px 46px;
 }
+
+#hud,
+#flight,
+#tips,
+#big,
+#panel {
+  zoom: var(--ui-scale, 1);
+}
+#panel.mid {
+  width: min(780px, 94vw / var(--ui-scale, 1));
+  max-height: calc(90vh / var(--ui-scale, 1));
+}
+#panel.side {
+  width: min(480px, 90vw / var(--ui-scale, 1));
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
