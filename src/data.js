@@ -1,5 +1,6 @@
 // All tuning lives here: planets, ores, tools, gear, rocket parts, launch pads, goals.
 // A new planet is a new entry in PLANETS with its own ores and layers.
+// To try something new without touching the real game, use src/test-world/new-things.js.
 
 export const PLANETS = {
   home: {

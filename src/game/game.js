@@ -70,8 +70,9 @@ const newSave = () => ({
 });
 
 export class Game {
-  constructor() {
-    this.planet = PLANETS.home;
+  constructor({ planet = PLANETS.home, saveKey = SAVE_KEY, Menus = UI } = {}) {
+    this.planet = planet;
+    this.saveKey = saveKey;
     this.state = this.read() || newSave();
     this.keys = {};
     this.mouse = false;
@@ -116,7 +117,7 @@ export class Game {
     this.swing = 1;
     this.swingResult = "miss";
     this.viewAngle = 0;
-    this.ui = new UI(this);
+    this.ui = new Menus(this);
     this.gamepad = new Gamepad(this);
     this.pacer = new Pacer();
     this.setGfx(this.state.gfx);
@@ -225,6 +226,10 @@ export class Game {
     this.shop.position.copy(SITES.shop);
     this.shop.rotation.y = -0.7;
     this.scene.add(this.forge, this.shop);
+    this.buildings = [
+      { model: this.forge, halfWidth: 3.9, halfDepth: 3.2, centreZ: -0.2 },
+      { model: this.shop, halfWidth: 4, halfDepth: 3.4, centreZ: -0.6 },
+    ];
     this.setPad();
     this.setRocket();
     this.setTool();
@@ -254,7 +259,7 @@ export class Game {
   }
   read() {
     try {
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      const saved = JSON.parse(localStorage.getItem(this.saveKey));
       return saved ? { ...newSave(), ...saved } : null;
     } catch {
       return null;
@@ -263,7 +268,7 @@ export class Game {
   eraseSave() {
     this.mode = "title"; // so it isn't saved again
     try {
-      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(this.saveKey);
     } catch {
       /* nothing saved */
     }
@@ -277,7 +282,7 @@ export class Game {
     if (this.mode === "walk")
       state.pos = this.player.pos.toArray().map((value) => +value.toFixed(2));
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      localStorage.setItem(this.saveKey, JSON.stringify(state));
     } catch {
       /* storage blocked, play on */
     }
@@ -405,8 +410,11 @@ export class Game {
       0,
     );
   }
+  bagSize() {
+    return BAGS[this.state.gear.bag].size;
+  }
   give(type) {
-    if (this.bagCount() >= BAGS[this.state.gear.bag].size) {
+    if (this.bagCount() >= this.bagSize()) {
       this.ui.once(
         "full",
         "Your bag is full",
@@ -488,7 +496,8 @@ export class Game {
   }
   setTool() {
     if (this.tool) this.camera.remove(this.tool);
-    this.tool = models.tool(TOOLS[this.state.gear.tool].id);
+    const { id, draw } = TOOLS[this.state.gear.tool];
+    this.tool = models.tool(id, draw);
     this.camera.add(this.tool);
   }
   setPad() {
@@ -504,10 +513,13 @@ export class Game {
         .add(new Vector3(0, models.PAD_TOP[this.state.pad], 0));
     return this.shop.localToWorld(new Vector3(-6.2, 0.55, 2.6));
   }
+  makeRocket(fit) {
+    return models.rocket(fit);
+  }
   setRocket(pop) {
     if (this.rocket) this.scene.remove(this.rocket);
     const fit = this.state.fit;
-    this.rocket = models.rocket(fit);
+    this.rocket = this.makeRocket(fit);
     this.rocket.visible = Object.values(fit).some((tier) => tier >= 0);
     this.shop.updateMatrixWorld(true);
     this.rocket.position.copy(this.rocketSpot());

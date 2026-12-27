@@ -31,8 +31,7 @@ export function collide(game) {
   game.plants.solid(player.pos, 0.3, (x, z, radius) =>
     keepAway(player, x, z, radius),
   );
-  keepOutOfBuilding(player, game.forge, 3.9, 3.2, -0.2);
-  keepOutOfBuilding(player, game.shop, 4, 3.4, -0.6);
+  for (const building of game.buildings) keepOutOfBuilding(player, building);
   standOn(player, SITES.pad, PAD_RADIUS[state.pad], PAD_TOP[state.pad]);
   if (rocket.visible)
     keepAway(
@@ -164,12 +163,15 @@ function keepAway({ pos }, x, z, radius) {
 }
 
 /** Keeps the player outside a box that turns with the building. */
-function keepOutOfBuilding({ pos }, building, halfWidth, halfDepth, centreZ) {
-  if (pos.y > building.position.y + 7) return;
-  const cos = Math.cos(building.rotation.y),
-    sin = Math.sin(building.rotation.y),
-    offsetX = pos.x - building.position.x,
-    offsetZ = pos.z - building.position.z;
+function keepOutOfBuilding(
+  { pos },
+  { model, halfWidth, halfDepth, centreZ = 0, height = 7 },
+) {
+  if (pos.y > model.position.y + height) return;
+  const cos = Math.cos(model.rotation.y),
+    sin = Math.sin(model.rotation.y),
+    offsetX = pos.x - model.position.x,
+    offsetZ = pos.z - model.position.z;
   let x = offsetX * cos - offsetZ * sin,
     z = offsetX * sin + offsetZ * cos - centreZ;
   const insideX = halfWidth - Math.abs(x),
@@ -179,8 +181,8 @@ function keepOutOfBuilding({ pos }, building, halfWidth, halfDepth, centreZ) {
   if (insideX < insideZ) x = Math.sign(x) * halfWidth;
   else z = Math.sign(z) * halfDepth;
   z += centreZ;
-  pos.x = building.position.x + x * cos + z * sin;
-  pos.z = building.position.z - x * sin + z * cos;
+  pos.x = model.position.x + x * cos + z * sin;
+  pos.z = model.position.z - x * sin + z * cos;
 }
 
 /** Lifts the player onto a low, round platform. height: how far the top is above the place. */

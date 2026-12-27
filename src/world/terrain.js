@@ -59,6 +59,7 @@ export class Terrain {
   }
 
   buildHeights() {
+    if (this.planet.empty) return this.buildFlatHeights();
     const { layeredNoise } = this.noise,
       sites = SITES;
     const distanceToPath = (x, z, start, end) => {
@@ -112,6 +113,15 @@ export class Terrain {
         this.path[index] = 1 - smoothstep(0.9, 2.5, pathDistance + wobble);
       }
   }
+  buildFlatHeights() {
+    for (let z = -HALF_WORLD; z <= HALF_WORLD; z++)
+      for (let x = -HALF_WORLD; x <= HALF_WORLD; x++)
+        this.heights[this.heightIndex(x, z)] = lerp(
+          TOWN_HEIGHT,
+          -7,
+          smoothstep(80, 94, Math.hypot(x, z)),
+        );
+  }
   height(x, z) {
     // original ground height, before any digging
     const gridX = clamp(x + HALF_WORLD, 0, WORLD_SIZE - 0.001),
@@ -145,6 +155,7 @@ export class Terrain {
 
   buildDensity() {
     const { noise3D } = this.noise,
+      hasCaves = !this.planet.empty,
       densities = this.densities,
       rowLength = GRID_WIDTH + 1;
     for (let cellZ = 0; cellZ <= GRID_WIDTH; cellZ++)
@@ -161,7 +172,7 @@ export class Terrain {
           const y = cellY * CELL_SIZE + WORLD_BOTTOM,
             depth = surface - y;
           let solidness = depth;
-          if (depth > 5 && depth < 60 && surface > 1.5) {
+          if (hasCaves && depth > 5 && depth < 60 && surface > 1.5) {
             // caves
             const tunnelNoise = noise3D(x / 13, y / 9, z / 13);
             if (tunnelNoise < 0.5 && tunnelNoise > -0.5) {

@@ -24,6 +24,8 @@ Leave `pnpm dev` running while you work. When you save a file, the page reloads 
 
 ## Cheats for testing
 
+For trying new things, the [test world](11-test-world.md) is easier: `pnpm test-world` has everything unlocked and its own save.
+
 While `pnpm dev` is running, the whole game is available as `game` in the browser console (Cmd+Option+J in Chrome). It is not there in the published version. Start playing first, then paste any of these:
 
 ```js

@@ -10,7 +10,7 @@ pnpm install
 pnpm dev       # opens the game in your browser
 ```
 
-`pnpm test` checks that the game still works. `pnpm build` writes a static version to `dist/`, which any web host can serve.
+`pnpm test-world` opens a separate flat map with everything unlocked, for [trying new things](Docs/11-test-world.md) without touching the real game. `pnpm test` checks that the game still works. `pnpm build` writes a static version to `dist/`, which any web host can serve.
 
 ## Controls
 
@@ -73,6 +73,7 @@ src/world/      the island: diggable ground, ore, sky, sea, plants, smoke
 src/models/     every model, built in code
 src/graphics/   materials, textures and ink lines, with the shaders in their own folder
 src/interface/  menus, Xbox controller and sound
+src/test-world/ a separate map for trying new things, left out of the real game
 tests/          automatic checks, run with pnpm test
 ```
 

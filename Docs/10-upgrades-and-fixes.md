@@ -39,6 +39,7 @@ A failed test names the thing that broke, such as "the player can't walk through
 | `models.test.js`         | Every model builds and has a sensible size                                             |
 | `controller.test.js`     | Controller buttons, sticks and menus                                                   |
 | `game.test.js`           | The whole game: walking, collision, digging, selling, buying, launching, orbit, saving |
+| `test-world.test.js`     | The test world, and that it leaves the real game alone                                 |
 
 The tests have no screen or speakers. They can't tell you that a colour is wrong, the ground turned white, a sound is missing or the game is slow, so still look at the game yourself.
 

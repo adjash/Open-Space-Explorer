@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.19.0",
   "scripts": {
     "dev": "vite --open",
+    "test-world": "vite --mode test-world --port 5180 --open",
     "build": "vite build",
     "preview": "vite preview --open",
     "test": "vitest run",

@@ -1,7 +1,7 @@
 // Floating labels that show where places are. The one for your goal stays at the edge of the
 // screen when it is behind you.
 import { Vector3 } from "three";
-import { BAGS, GOALS, ITEMS, TOOLS } from "../data.js";
+import { GOALS, ITEMS, TOOLS } from "../data.js";
 import { findElement } from "../interface/menus.js";
 import { clamp } from "../maths.js";
 import { SITES } from "../world/terrain.js";
@@ -44,7 +44,7 @@ export function updateMarkers(game) {
 function goalPlace(game) {
   const goal = GOALS[game.state.goal],
     inBag = game.bagCount(),
-    bagIsFull = inBag >= BAGS[game.state.gear.bag].size;
+    bagIsFull = inBag >= game.bagSize();
   if (bagIsFull) return "forge";
   const needsMoney = goal?.cash > game.state.money,
     needsOre = goal?.id === "sell" && !inBag;

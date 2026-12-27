@@ -1,6 +1,6 @@
 // Digging, mining ore and chopping trees with the tool in your hands.
 import { Color, Vector3 } from "three";
-import { BAGS, ITEMS, TOOLS } from "../data.js";
+import { ITEMS, TOOLS } from "../data.js";
 import { cash, findElement } from "../interface/menus.js";
 import { audio } from "../interface/sound.js";
 
@@ -187,7 +187,7 @@ function playDigSound(game, layer) {
   else audio.play(pick("stone1", "stone2"), loudness, 0.9);
 }
 function sometimesFindStone(game, point) {
-  const hasRoom = game.bagCount() < BAGS[game.state.gear.bag].size * 0.6;
+  const hasRoom = game.bagCount() < game.bagSize() * 0.6;
   if (Math.random() < 0.22 && hasRoom)
     game.puffs.add(point, new Vector3(0, 3, 0), 0.1, 9, ITEMS.stone.color, {
       home: () => game.give("stone"),

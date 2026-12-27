@@ -28,6 +28,17 @@ const LEAFY_SHADOW = new THREE.MeshDepthMaterial({
   alphaTest: 0.45,
   side: THREE.DoubleSide,
 });
+/** One plant on its own, for looking at. */
+export function plantModel(name) {
+  const geometry = scenery[name](1),
+    hasLeaves = Boolean(geometry.attributes.uv),
+    mesh = new THREE.Mesh(geometry, hasLeaves ? LEAFY_MATERIAL : TOON_MATERIAL);
+  if (hasLeaves) mesh.customDepthMaterial = LEAFY_SHADOW;
+  mesh.castShadow = mesh.receiveShadow = true;
+  if (PLANT_KINDS[name]?.outlined)
+    mesh.add(new THREE.Mesh(geometry, INK_MATERIAL));
+  return mesh;
+}
 const DRY = new THREE.Color(1.5, 1.02, 0.72);
 
 // Plants are grouped into square patches, so only the ground nearby has to be searched.
@@ -146,7 +157,7 @@ export class Scenery {
     const random = seededRandom(99);
     for (const name in PLANT_KINDS) {
       const kind = PLANT_KINDS[name],
-        items = growPlants(terrain, kind, random);
+        items = terrain.planet.empty ? [] : growPlants(terrain, kind, random);
       this.kinds[name] = {
         items,
         detailRange: kind.detailRange,
